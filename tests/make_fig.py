@@ -1,0 +1,11 @@
+from PIL import Image, ImageDraw, ImageFont
+im=Image.new('RGB',(760,420),'white'); d=ImageDraw.Draw(im)
+A,B,C=(100,60),(100,300),(400,300)
+d.line([A,B,C,A],fill='black',width=3)
+d.rectangle([100,280,120,300],outline='black',width=2)
+O=(600,180); r=100; d.ellipse([O[0]-r,O[1]-r,O[0]+r,O[1]+r],outline='black',width=3)
+D=(670,109); d.line([O,D],fill='black',width=3); d.ellipse([O[0]-4,O[1]-4,O[0]+4,O[1]+4],fill='black')
+for i in range(0,300,14): d.line([(100+i,300+0),(100+i+7,300)],fill='white',width=0)
+f=ImageFont.load_default(size=28)
+for t,p in [('A',(78,40)),('B',(76,302)),('C',(408,300)),('O',(585,190)),('D',(678,88)),('5 cm',(220,310))]: d.text(p,t,fill='black',font=f)
+im.save('fig.png')

@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UULA Shapes</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+/*FONT*/
+:root{--bg:#f3f5f8;--panel:#fff;--fg:#18212e;--muted:#5d6878;--line:#d9dfe7;--accent:#1f71de;--soft:#e7effc;--danger:#b8372b;--ok:#1d7a4f}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--fg)}
+body{font:14px "UULA Sans",-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.45}
+button,input,select{font-family:inherit;color:inherit}
+.wrap{max-width:520px;margin:0 auto;padding:6px 8px 8px;display:flex;flex-direction:column;gap:7px}
+header{display:flex;align-items:center;gap:6px;position:relative}
+header h1{margin:0;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+header h1 svg.logo{width:30px;height:30px;flex:none}
+header .bt{display:flex;flex-direction:column;justify-content:center;line-height:15px}
+header .root{color:#1f71de;font-size:14px;font-weight:600;letter-spacing:.03em}
+header .sub{color:#9aa3b0;font-size:13px;font-weight:500}
+.ib{width:28px;height:28px;border-radius:7px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;justify-content:center;color:var(--fg);position:relative;padding:0;cursor:pointer;flex:none}
+.ib:hover{border-color:var(--accent)}
+.ib:disabled{opacity:.45;cursor:default}
+.hsp{flex:1}
+.updbtn .dot{position:absolute;top:3px;left:3px;width:7px;height:7px;border-radius:50%;background:#e5322d}
+.appmenu{position:static}
+.menu{position:absolute;top:34px;left:0!important;right:auto!important;z-index:60;min-width:200px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:4px;display:flex;flex-direction:column}
+.menu button{border:0;background:none;text-align:start;padding:6px 9px;border-radius:5px;font-size:12px;cursor:pointer}
+.menu button:hover{background:var(--bg)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+/* image input */
+#drop{border:1.5px dashed #b9c4d3;border-radius:10px;background:#fff;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;text-align:center;cursor:pointer;outline:none;position:relative}
+#drop:focus,#drop.over{border-color:var(--accent);background:var(--soft)}
+#drop .hint{font-size:12px;color:var(--muted)}
+#drop img{max-width:100%;max-height:150px;display:block;border-radius:4px}
+#drop .row{display:flex;gap:6px}
+#clearImg{position:absolute;top:5px;left:5px}
+.btn{height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 10px;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.wide{width:100%;height:34px;font-size:13px}
+.acts{display:flex;gap:6px}
+.acts .btn{flex:1}
+/* preview */
+#pv{position:relative;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:60px;padding-top:30px}
+#pv svg{display:block;width:100%;height:auto;touch-action:none}
+#pv .ph{padding:22px 10px;text-align:center;color:#9aa3b0;font-size:12px}
+#pv .tools{position:absolute;top:5px;left:5px;display:flex;gap:4px}
+#pv .tools .ib{width:26px;height:26px}
+#pv .ib[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+#fig .hp{fill:transparent;stroke:none;cursor:grab}
+#fig .hp:hover{fill:rgba(31,113,222,.25)}
+#fig.drag .hp{cursor:grabbing}
+/* options */
+.opt{display:flex;align-items:center;gap:6px}
+.opt>.label{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;min-width:46px}
+.opt select,.opt input[type=number]{height:28px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:12px;padding:0 4px;min-width:0}
+.opt select{flex:1}
+.q{width:28px;height:28px;border:1px solid var(--line);border-radius:7px;background:#fff;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;position:relative;flex:none}
+.q:hover{border-color:var(--accent)}
+.q .cbar{position:absolute;left:5px;right:5px;bottom:3px;height:4px;border-radius:2px;border:1px solid rgba(0,0,0,.12)}
+#msg{unicode-bidi:plaintext;font-size:12.8px;color:var(--muted);text-align:center}
+#msg:empty{display:none}
+#msg.bad{color:var(--danger)}#msg.good{color:var(--ok)}
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+footer{text-align:center;font-size:11.5px;color:var(--muted);direction:ltr}
+/* palette */
+#pal{position:fixed;z-index:80;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:7px;width:232px}
+#pal .clab{font-size:12px;color:var(--muted);font-weight:600;margin:2px 0 4px}
+#pal .row{display:grid;grid-template-columns:repeat(10,18px);gap:3px;direction:ltr}
+#pal .sw{width:18px;height:18px;border:1px solid rgba(0,0,0,.15);padding:0;cursor:pointer}
+#pal .sw:hover{outline:2px solid var(--accent);outline-offset:1px}
+#pal .mine{display:flex;gap:6px;margin-bottom:6px;direction:ltr}
+#pal .mine .sw{width:22px;height:22px;border-radius:5px}
+#pal .gap{height:5px}
+#pal .more{margin-top:6px;width:100%;height:26px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:12px;cursor:pointer}
+#palCustom{position:absolute;width:0;height:0;opacity:0;border:0;padding:0}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(15,20,30,.35);display:flex;align-items:center;justify-content:center;z-index:90;padding:12px}
+.mbox{background:#fff;border-radius:10px;padding:14px;max-width:360px;width:100%;font-size:13px;line-height:1.7;max-height:100%;overflow:auto}
+.mbox h3{margin:0 0 6px;font-size:14px}
+.mbox .mclose{margin-top:8px;height:28px;border:1px solid var(--line);border-radius:7px;background:#fff;padding:0 12px;cursor:pointer}
+.fld{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
+.fld>span{font-size:12px;font-weight:600;color:var(--muted)}
+.fld input,.fld select{height:30px;border:1px solid var(--line);border-radius:7px;padding:0 8px;font-size:12.5px;background:#fff;width:100%}
+.fld input[dir=ltr]{text-align:left}
+.fld .in{display:flex;gap:5px}
+.fld .in input{flex:1;min-width:0}
+.note{font-size:11.8px;color:var(--muted);line-height:1.6}
+.note a{color:var(--accent)}
+#setMsg{font-size:12px;min-height:18px;unicode-bidi:plaintext}
+#setMsg.bad{color:var(--danger)}#setMsg.good{color:var(--ok)}
+.mrow{display:flex;gap:6px;justify-content:flex-start;margin-top:4px}
+#aiBadge{font-size:11.5px;color:var(--muted);text-align:center;cursor:pointer}
+#aiBadge:hover{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <h1 dir="ltr"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><!--ICON--></svg><span class="bt"><span class="root">UULA</span><span class="sub">Shapes</span></span></h1>
+    <span class="hsp"></span>
+    <button type="button" class="ib updbtn" id="updBtn" hidden title="🔄 تحديث جديد: اضغط لتحميله" aria-label="تحديث جديد"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a6 6 0 1 1-1.8-4.3"/><path d="M16.2 3.2v3.5h-3.5"/></svg><span class="dot"></span></button>
+    <div class="appmenu" id="menuWrap">
+      <button type="button" class="ib" id="menuBtn" aria-haspopup="true" aria-expanded="false" title="☰ القائمة" aria-label="القائمة"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h12M4 10h12M4 14h12"/></svg></button>
+      <div class="menu" id="appMenu" role="menu" hidden>
+        <button type="button" role="menuitem" id="setItem">إعدادات الذكاء الاصطناعي</button>
+        <button type="button" role="menuitem" id="selItem">استخدام الصورة المحددة</button>
+        <button type="button" role="menuitem" id="editItem">تعديل الشكل المحدد</button>
+        <button type="button" role="menuitem" id="chkUpd">التحقق من التحديثات</button>
+        <button type="button" role="menuitem" id="aboutBtn">حول الأداة</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="drop" tabindex="0" title="🖼️ الصق صورة الشكل (Ctrl+V) أو اسحبها هنا">
+    <img id="srcImg" alt="" hidden>
+    <button type="button" class="ib" id="clearImg" hidden title="✕ إزالة الصورة" aria-label="إزالة الصورة"><svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+    <div id="dropHint">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#9aa3b0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg>
+      <div class="hint">الصق صورة الشكل (Ctrl+V) أو اسحبها هنا</div>
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="fromSel" title="📌 أخذ الصورة المحددة في الشريحة أو المستند"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h3M13 4h3v3M16 13v3h-3M7 16H4v-3"/><rect x="7" y="7" width="6" height="6" rx="1"/></svg>المحددة</button>
+      <button type="button" class="btn" id="fromFile" title="📁 اختيار صورة من الجهاز"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H8l1.5 2h6A1.5 1.5 0 0 1 17 8.5v6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5z"/></svg>ملف</button>
+    </div>
+  </div>
+
+  <button type="button" class="btn primary wide" id="analyze" title="✨ يقرأ الذكاء الاصطناعي الشكل ويحوّله إلى أشكال"><svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6zM15.5 12.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span id="anTxt">حلّل الشكل</span></button>
+  <div id="aiBadge" title="⚙️ تغيير الذكاء الاصطناعي"></div>
+
+  <div id="pv">
+    <div class="ph" id="pvPh">ستظهر هنا معاينة الشكل بعد التحليل</div>
+    <svg id="fig" hidden xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="tools" id="pvTools" hidden>
+      <button type="button" class="ib" id="ovBtn" aria-pressed="false" title="👁️ إظهار الصورة الأصلية خلف الشكل"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.3"/></svg></button>
+      <button type="button" class="ib" id="undoBtn" disabled title="↩️ تراجع عن آخر سحب"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 5L4 8.5 7.5 12"/><path d="M4 8.5h7.5a4.5 4.5 0 0 1 0 9H9"/></svg></button>
+    </div>
+  </div>
+
+  <div class="card" id="opts">
+    <div class="opt"><span class="label">الخطوط</span>
+      <button type="button" class="q cbtn" data-k="line" title="🎨 لون الخطوط"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 15L16 5"/></svg><span class="cbar"></span></button>
+      <select id="wSel" title="📏 سماكة الخطوط"><option value="1">1 نقطة</option><option value="1.5">1.5 نقطة</option><option value="2.25">2.25 نقطة</option><option value="3">3 نقاط</option></select>
+    </div>
+    <div class="opt" style="margin-top:6px"><span class="label">الكتابة</span>
+      <button type="button" class="q cbtn" data-k="text" title="🎨 لون الحروف والكتابة"><b style="font-size:13px">أ</b><span class="cbar"></span></button>
+      <select id="fsSel" title="🔤 حجم الحروف"><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="24">24</option></select>
+    </div>
+    <div class="opt" style="margin-top:6px"><span class="label">التظليل</span>
+      <button type="button" class="q cbtn" data-k="fill" title="🎨 لون المناطق المظللة"><svg viewBox="0 0 20 20" width="15" height="15"><path d="M4 15L10 4l6 11z" fill="currentColor" opacity=".55"/></svg><span class="cbar"></span></button>
+      <span class="label" style="min-width:0">العرض</span>
+      <select id="sizeSel" title="↔️ عرض الشكل عند الإدراج"><option value="5">5 سم</option><option value="6">6 سم</option><option value="8">8 سم</option><option value="10">10 سم</option><option value="12">12 سم</option><option value="15">15 سم</option></select>
+    </div>
+  </div>
+
+  <button type="button" class="btn primary wide" id="insert" disabled title="⬇️ رسم الشكل بأشكال قابلة للتعديل"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5v9"/><path d="M6.5 8l3.5 3.5L13.5 8"/><rect x="3" y="12.5" width="14" height="5" rx="1.5"/></svg><span id="insTxt">إدراج</span></button>
+  <div id="msg" role="status"></div>
+  <footer>By Zaher Alkablawi</footer>
+</div>
+
+<div id="pal" hidden>
+  <div class="clab">ألوان المذكرة</div><div class="mine" id="palMine"></div>
+  <div class="clab">ألوان أخرى</div><div id="palGrid"></div>
+  <button type="button" class="more" id="palMore">لون آخر…</button>
+  <input type="color" id="palCustom" tabindex="-1" aria-hidden="true">
+</div>
+<input type="file" id="picFile" accept="image/*" hidden>
+
+<div class="modal" id="setModal" hidden><div class="mbox" role="dialog" aria-modal="true">
+  <h3>إعدادات الذكاء الاصطناعي</h3>
+  <label class="fld"><span>الخدمة</span><select id="provSel">
+    <option value="claude">Claude (Anthropic)</option>
+    <option value="gemini">Gemini (Google)</option>
+    <option value="openai">ChatGPT (OpenAI)</option>
+    <option value="local">ذكاء اصطناعي على جهازي (Ollama / LM Studio)</option>
+  </select></label>
+  <label class="fld" id="urlFld"><span>عنوان الخادم</span><input id="urlIn" dir="ltr" placeholder="http://localhost:11434/v1"></label>
+  <label class="fld" id="keyFld"><span>المفتاح (API key)</span><div class="in"><input id="keyIn" type="password" dir="ltr" autocomplete="off" spellcheck="false"><button type="button" class="ib" id="eyeBtn" title="👁️ إظهار المفتاح"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.3"/></svg></button></div></label>
+  <label class="fld"><span>النموذج</span><div class="in"><input id="modelIn" dir="ltr" list="modelList" spellcheck="false"><button type="button" class="ib" id="listBtn" title="🔄 جلب النماذج المتاحة لمفتاحك"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a6 6 0 1 1-1.8-4.3"/><path d="M16.2 3.2v3.5h-3.5"/></svg></button></div><datalist id="modelList"></datalist></label>
+  <div class="note" id="provNote"></div>
+  <div id="setMsg"></div>
+  <div class="mrow"><button type="button" class="btn primary" id="setSave">حفظ</button><button type="button" class="btn" id="setTest">اختبار</button><button type="button" class="btn" id="setClose">إغلاق</button></div>
+</div></div>
+
+<div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true"><h3 id="modalT"></h3><div id="modalB"></div><button type="button" class="mclose" id="modalX">إغلاق</button></div></div>
+
+<script>
+'use strict';
+const VERSION='1.0';
+const $=id=>document.getElementById(id);
+const TITLE='UULA Shapes', TAG='UULA_SHAPES';
+const LS={ get(k,d){ try{ const v=localStorage.getItem('ushp-'+k); return v==null?d:v; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem('ushp-'+k,v); }catch(e){} } };
+let MSGT=0; function msg(t,cls){ const m=$('msg'); m.textContent=t||''; m.className=cls||''; clearTimeout(MSGT); if(t&&cls==='good') MSGT=setTimeout(()=>{ m.textContent=''; },3000); }
+
+/* ================= geometry helpers ================= */
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]], add=(a,b)=>[a[0]+b[0],a[1]+b[1]], mul=(a,k)=>[a[0]*k,a[1]*k];
+const len=a=>Math.hypot(a[0],a[1]), nrm=a=>{ const l=len(a)||1; return [a[0]/l,a[1]/l]; }, dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+const DEG=180/Math.PI;
+const angOf=v=>((Math.atan2(v[1],v[0])*DEG)+360)%360;   // degrees, clockwise from +x (screen, y down)
+const normA=a=>((a%360)+360)%360;
+const cwSweep=(a,b)=>normA(b-a);                         // clockwise sweep from a to b
+function circ3(p,q,r){ // circle through three points
+  const ax=p[0],ay=p[1],bx=q[0],by=q[1],cx=r[0],cy=r[1];
+  const d=2*(ax*(by-cy)+bx*(cy-ay)+cx*(ay-by)); if(Math.abs(d)<1e-9) return null;
+  const ux=((ax*ax+ay*ay)*(by-cy)+(bx*bx+by*by)*(cy-ay)+(cx*cx+cy*cy)*(ay-by))/d;
+  const uy=((ax*ax+ay*ay)*(cx-bx)+(bx*bx+by*by)*(ax-cx)+(cx*cx+cy*cy)*(bx-ax))/d;
+  return {c:[ux,uy],r:Math.hypot(ax-ux,ay-uy)}; }
+const hasAr=s=>/[؀-ۿ]/.test(s);
+
+/* ================= the model (what the AI returns) =================
+  points:[{id,x,y,label,dot,lx,ly}]  segments:[{a,b,dashed,arrow}]  circles:[{center,r,dashed}]
+  arcs:[{x1,y1,xm,ym,x2,y2,dashed}]  polygons:[{pts:[ids],fill}]  angles:[{a,v,b,right,count,text}]
+  ticks:[{a,b,count}]  texts:[{text,x,y}]      coordinates: image pixels, y down */
+let M=null, IMG=null;   // IMG: {url, w, h} of the analysed image
+const SCHEMA={type:'object',additionalProperties:false,required:['points','segments','circles','arcs','polygons','angles','ticks','texts'],properties:{
+  points:{type:'array',items:{type:'object',additionalProperties:false,required:['id','x','y','label','dot','lx','ly'],properties:{id:{type:'string'},x:{type:'number'},y:{type:'number'},label:{type:'string'},dot:{type:'boolean'},lx:{type:'number'},ly:{type:'number'}}}},
+  segments:{type:'array',items:{type:'object',additionalProperties:false,required:['a','b','dashed','arrow'],properties:{a:{type:'string'},b:{type:'string'},dashed:{type:'boolean'},arrow:{type:'string',enum:['none','end','both']}}}},
+  circles:{type:'array',items:{type:'object',additionalProperties:false,required:['center','r','dashed'],properties:{center:{type:'string'},r:{type:'number'},dashed:{type:'boolean'}}}},
+  arcs:{type:'array',items:{type:'object',additionalProperties:false,required:['x1','y1','xm','ym','x2','y2','dashed'],properties:{x1:{type:'number'},y1:{type:'number'},xm:{type:'number'},ym:{type:'number'},x2:{type:'number'},y2:{type:'number'},dashed:{type:'boolean'}}}},
+  polygons:{type:'array',items:{type:'object',additionalProperties:false,required:['pts','fill'],properties:{pts:{type:'array',items:{type:'string'}},fill:{type:'string'}}}},
+  angles:{type:'array',items:{type:'object',additionalProperties:false,required:['a','v','b','right','count','text'],properties:{a:{type:'string'},v:{type:'string'},b:{type:'string'},right:{type:'boolean'},count:{type:'integer'},text:{type:'string'}}}},
+  ticks:{type:'array',items:{type:'object',additionalProperties:false,required:['a','b','count'],properties:{a:{type:'string'},b:{type:'string'},count:{type:'integer'}}}},
+  texts:{type:'array',items:{type:'object',additionalProperties:false,required:['text','x','y'],properties:{text:{type:'string'},x:{type:'number'},y:{type:'number'}}}}
+}};
+function prompt(w,h,k){
+  const coord=k?`Use coordinates normalized to 0-1000 on both axes: x 0 = left edge, 1000 = right edge; y 0 = top edge, 1000 = bottom edge. Give radii (r) in x-axis units of the same 0-1000 scale.`
+               :`The image is ${w} x ${h} pixels. Use absolute pixel coordinates in this image: x from the left edge, y from the top edge. Give radii (r) in pixels.`;
+  return `You turn an image of a school geometry figure into an exact vector description so it can be redrawn with drawing shapes.
+${coord}
+Fill these lists (use [] when there is nothing):
+- points: every corner, endpoint, intersection, circle center and labelled point, each with a unique id (P1, P2, ...). label = the exact text written next to the point (Arabic letters such as أ ب جـ د هـ و س ص م ن, or Latin A B C O), or "" if none. dot = true only if a visible dot is drawn there. lx, ly = the center of the label text (when label is "", repeat x, y).
+- segments: every straight line, from point id a to point id b, drawn end to end (do not split it at points that lie on it). dashed = true for dashed or dotted lines. arrow = "end" if there is an arrowhead at b, "both" if at both ends, else "none".
+- circles: full circles: center = point id of the center (add a point for it even if not drawn), r = radius.
+- arcs: circular arcs that are part of the figure (not angle marks, not full circles): start (x1,y1), a point near the middle of the arc (xm,ym), end (x2,y2).
+- polygons: shaded or filled regions as point ids in order around the region; fill = the hex color of the shading (e.g. "#cfe2ff").
+- angles: angle marks: v = vertex point id, a and b = point ids on the two arms. right = true for a square right-angle mark. count = number of arc strokes (1-3). text = the value or symbol written in the angle (e.g. "60°", "س", "x") or "".
+- ticks: equal-length tick marks on the side between point ids a and b, count = number of ticks (1-3).
+- texts: any other text (side lengths, measures, captions), exact as written (keep Arabic as Arabic, use ° for degrees), with the center of the text. Do not repeat point labels here.
+Be precise: positions must match the image closely so that parallel, perpendicular and equal sides stay so. Ignore the image border, grid lines and background.
+Reply with the JSON object only.`; }
+
+/* ================= AI providers (each user brings their own) ================= */
+const PROV={
+  claude:{name:'Claude', model:'claude-opus-5-5', key:true, k:false,
+    note:'أنشئ مفتاحًا من <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> (يختلف عن اشتراك claude.ai).',
+    pick:/^claude-(opus|sonnet)/ },
+  gemini:{name:'Gemini', model:'gemini-flash-latest', key:true, k:true,
+    note:'أنشئ مفتاحًا مجانيًا من <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>.',
+    pick:/gemini.*(pro|flash)/ },
+  openai:{name:'ChatGPT', model:'gpt-6.2-sol', key:true, k:false,
+    note:'أنشئ مفتاحًا من <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com</a> (يختلف عن اشتراك ChatGPT).',
+    pick:/^gpt-/ },
+  local:{name:'على الجهاز', model:'', key:false, k:false,
+    note:'يعمل مع Ollama أو LM Studio على جهازك بنموذج يقرأ الصور (مثل qwen-vl). في Ollama اسمح بالوصول: OLLAMA_ORIGINS=*',
+    pick:/vl|vision|llava|gemma|qwen|minicpm/i }
+};
+const AI={ get prov(){ return LS.get('prov',''); }, keyOf(p){ return LS.get('key-'+p,''); }, modelOf(p){ return LS.get('model-'+p,PROV[p].model); }, urlOf(){ return LS.get('url','http://localhost:11434/v1'); } };
+const aiReady=()=>{ const p=AI.prov; return !!p && (!PROV[p].key || !!AI.keyOf(p)) && !!AI.modelOf(p) && (p!=='local'||!!AI.urlOf()); };
+function badge(){ const p=AI.prov; $('aiBadge').textContent=aiReady()?('✨ '+PROV[p].name+' · '+AI.modelOf(p)):'⚙️ اختر الذكاء الاصطناعي ومفتاحك أولًا'; }
+
+const anthropicHeaders=key=>({'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'});
+async function jfetch(url,opt){ let r; try{ r=await fetch(url,opt); }catch(e){ throw new Error('تعذّر الاتصال بالخدمة. تحقق من الإنترنت أو العنوان.'); }
+  const t=await r.text(); let j=null; try{ j=JSON.parse(t); }catch(e){}
+  if(!r.ok){ const em=(j&&(j.error&&(j.error.message||j.error)||j.message))||t.slice(0,160); throw new Error((r.status===401||r.status===403?'المفتاح غير صحيح أو بلا صلاحية. ':r.status===404?'النموذج غير موجود. ':r.status===429?'تجاوزت الحد المسموح، حاول بعد قليل. ':'')+'('+r.status+') '+String(em).slice(0,160)); }
+  return j; }
+async function listModels(p,key,url){
+  if(p==='claude'){ const j=await jfetch('https://api.anthropic.com/v1/models?limit=100',{headers:anthropicHeaders(key)}); return (j.data||[]).map(m=>m.id); }
+  if(p==='gemini'){ const j=await jfetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});
+    return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/.test(m.name)).map(m=>m.name.replace(/^models\//,'')); }
+  if(p==='openai'){ const j=await jfetch('https://api.openai.com/v1/models',{headers:{authorization:'Bearer '+key}}); return (j.data||[]).map(m=>m.id).filter(id=>/^(gpt|o\d)/.test(id)).sort().reverse(); }
+  const j=await jfetch(url.replace(/\/+$/,'')+'/models',{headers:key?{authorization:'Bearer '+key}:{}}); return (j.data||j.models||[]).map(m=>m.id||m.name); }
+function parseJSON(t){ if(t==null) throw new Error('لم يرجع الذكاء الاصطناعي نتيجة.');
+  if(typeof t==='object') return t; let s=String(t).trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');
+  try{ return JSON.parse(s); }catch(e){} const a=s.indexOf('{'), b=s.lastIndexOf('}'); if(a>=0&&b>a){ try{ return JSON.parse(s.slice(a,b+1)); }catch(e){} }
+  throw new Error('رد الذكاء الاصطناعي ليس بالشكل المتوقع، حاول مرة أخرى.'); }
+async function callAI(img){ // img: {b64, mime, w, h}
+  const p=AI.prov, key=AI.keyOf(p), model=AI.modelOf(p), k=PROV[p].k, text=prompt(img.w,img.h,k), dataUrl='data:'+img.mime+';base64,'+img.b64;
+  let out;
+  if(p==='claude'){
+    const j=await jfetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:Object.assign(anthropicHeaders(key),{'anthropic-beta':'server-side-fallback-2026-07-01'}),body:JSON.stringify({
+      model,max_tokens:16000,fallbacks:'default',output_config:{effort:'medium',format:{type:'json_schema',schema:SCHEMA}},
+      messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:img.mime,data:img.b64}},{type:'text',text}]}]})});
+    if(j.stop_reason==='refusal') throw new Error('رفض الذكاء الاصطناعي هذه الصورة.');
+    if(j.stop_reason==='max_tokens') throw new Error('الشكل كبير جدًا على رد واحد.');
+    out=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join(''); }
+  else if(p==='gemini'){
+    const j=await jfetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({
+      contents:[{role:'user',parts:[{inline_data:{mime_type:img.mime,data:img.b64}},{text}]}],generationConfig:{responseMimeType:'application/json'}})});
+    const c=(j.candidates||[])[0]; out=c&&c.content&&(c.content.parts||[]).map(x=>x.text||'').join(''); if(!out&&j.promptFeedback) throw new Error('رفض الذكاء الاصطناعي هذه الصورة.'); }
+  else if(p==='openai'){
+    const j=await jfetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},body:JSON.stringify({
+      model,input:[{role:'user',content:[{type:'input_image',image_url:dataUrl},{type:'input_text',text}]}],text:{format:{type:'json_object'}}})});
+    out=j.output_text||(j.output||[]).flatMap(o=>o.content||[]).filter(c=>c.type==='output_text').map(c=>c.text).join(''); }
+  else {
+    const j=await jfetch(AI.urlOf().replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:Object.assign({'content-type':'application/json'},key?{authorization:'Bearer '+key}:{}),body:JSON.stringify({
+      model,messages:[{role:'user',content:[{type:'image_url',image_url:{url:dataUrl}},{type:'text',text}]}],temperature:0})});
+    out=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content; }
+  const m=sanitize(parseJSON(out));
+  if(k){ const sx=img.w/1000, sy=img.h/1000; // normalized 0-1000 -> pixels
+    m.points.forEach(q=>{ q.x*=sx; q.y*=sy; q.lx*=sx; q.ly*=sy; }); m.circles.forEach(c=>c.r*=sx);
+    m.arcs.forEach(a=>{ a.x1*=sx; a.xm*=sx; a.x2*=sx; a.y1*=sy; a.ym*=sy; a.y2*=sy; }); m.texts.forEach(t=>{ t.x*=sx; t.y*=sy; }); }
+  return m; }
+
+// keep only what is well formed (models other than Claude do not enforce the schema)
+function sanitize(o){ const A=x=>Array.isArray(x)?x:[], N=x=>typeof x==='number'&&isFinite(x)?x:(isFinite(+x)&&x!==''&&x!=null?+x:null), S=x=>x==null?'':String(x);
+  const m={points:[],segments:[],circles:[],arcs:[],polygons:[],angles:[],ticks:[],texts:[]}, ids=new Set();
+  A(o&&o.points).forEach(p=>{ const x=N(p.x), y=N(p.y); if(x==null||y==null) return; let id=S(p.id)||('P'+(m.points.length+1)); if(ids.has(id)) id+='_'+m.points.length; ids.add(id);
+    const lx=N(p.lx), ly=N(p.ly); m.points.push({id,x,y,label:S(p.label).trim(),dot:!!p.dot,lx:lx==null?x:lx,ly:ly==null?y:ly}); });
+  const has=id=>ids.has(S(id));
+  A(o.segments).forEach(s=>{ if(has(s.a)&&has(s.b)&&S(s.a)!==S(s.b)) m.segments.push({a:S(s.a),b:S(s.b),dashed:!!s.dashed,arrow:['end','both'].includes(s.arrow)?s.arrow:'none'}); });
+  A(o.circles).forEach(c=>{ const r=N(c.r); if(has(c.center)&&r>0) m.circles.push({center:S(c.center),r,dashed:!!c.dashed}); });
+  A(o.arcs).forEach(a=>{ const v=['x1','y1','xm','ym','x2','y2'].map(k=>N(a[k])); if(v.every(x=>x!=null)) m.arcs.push({x1:v[0],y1:v[1],xm:v[2],ym:v[3],x2:v[4],y2:v[5],dashed:!!a.dashed}); });
+  A(o.polygons).forEach(g=>{ const pts=A(g.pts).map(S).filter(has); if(pts.length>=3) m.polygons.push({pts,fill:/^#[0-9a-f]{6}$/i.test(S(g.fill))?S(g.fill):'#d9e6fb'}); });
+  A(o.angles).forEach(g=>{ if(has(g.a)&&has(g.v)&&has(g.b)) m.angles.push({a:S(g.a),v:S(g.v),b:S(g.b),right:!!g.right,count:Math.max(1,Math.min(3,Math.round(N(g.count)||1))),text:S(g.text).trim()}); });
+  A(o.ticks).forEach(t=>{ if(has(t.a)&&has(t.b)) m.ticks.push({a:S(t.a),b:S(t.b),count:Math.max(1,Math.min(3,Math.round(N(t.count)||1)))}); });
+  A(o.texts).forEach(t=>{ const x=N(t.x), y=N(t.y); if(x!=null&&y!=null&&S(t.text).trim()) m.texts.push({text:S(t.text).trim(),x,y}); });
+  return m; }
+
+/* ================= geometric clean-up ================= */
+function cleanup(m){
+  const P={}; m.points.forEach(p=>P[p.id]=p);
+  const size=Math.max(1,...m.points.map(p=>p.x),...m.points.map(p=>p.y));
+  const mv=(p,x,y)=>{ const dx=x-p.x, dy=y-p.y; p.x=x; p.y=y; p.lx+=dx; p.ly+=dy; };
+  // 1) nearly horizontal / vertical sides become exactly so
+  for(let it=0;it<3;it++) m.segments.forEach(s=>{ const a=P[s.a], b=P[s.b], d=[b.x-a.x,b.y-a.y], an=Math.abs(Math.atan2(d[1],d[0])*DEG)%180;
+    if(len(d)<size*0.04) return;
+    if(an<3.5||an>176.5){ const y=(a.y+b.y)/2; mv(a,a.x,y); mv(b,b.x,y); }
+    else if(Math.abs(an-90)<3.5){ const x=(a.x+b.x)/2; mv(a,x,a.y); mv(b,x,b.y); } });
+  // 2) points that are almost on a circle go onto it
+  m.circles.forEach(c=>{ const o=P[c.center]; m.points.forEach(p=>{ if(p===o) return; const d=[p.x-o.x,p.y-o.y], L=len(d); if(L>0&&Math.abs(L-c.r)<c.r*0.05){ const u=nrm(d); mv(p,o.x+u[0]*c.r,o.y+u[1]*c.r); } }); });
+  // 3) right-angle marks: make the angle exactly 90° when it is close (move the arm point b around v)
+  m.angles.forEach(g=>{ if(!g.right) return; const v=P[g.v], a=P[g.a], b=P[g.b], u=[a.x-v.x,a.y-v.y], w=[b.x-v.x,b.y-v.y];
+    const c=dot(nrm(u),nrm(w)); if(Math.abs(c)>Math.sin(6/DEG)) return; const lw=len(w), n=nrm([-u[1],u[0]]), s=dot(n,w)>=0?1:-1;
+    const shared=m.segments.filter(sg=>sg.a===g.b||sg.b===g.b).length+m.angles.filter(x=>x!==g&&(x.a===g.b||x.b===g.b||x.v===g.b)).length;
+    if(shared<=1) mv(b,v.x+n[0]*s*lw,v.y+n[1]*s*lw); });
+  return m; }
+
+/* ================= build: model -> drawing primitives in points ================= */
+const ST={ line:LS.get('line','#000000'), text:LS.get('text','#000000'), fill:LS.get('fill','#d9e6fb'), w:+LS.get('w','1.5'), fs:+LS.get('fs','16'), size:+LS.get('size','8') };
+const PT_PER_CM=72/2.54;
+function build(m){
+  if(!m||!m.points.length) return {prims:[],bb:{x:0,y:0,w:1,h:1}};
+  const P={}; m.points.forEach(p=>P[p.id]=p);
+  // the figure box in image pixels (lines, circles, arcs; text is added after scaling)
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; const ext=(x,y)=>{ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); };
+  m.points.forEach(p=>ext(p.x,p.y)); m.circles.forEach(c=>{ const o=P[c.center]; ext(o.x-c.r,o.y-c.r); ext(o.x+c.r,o.y+c.r); });
+  m.arcs.forEach(a=>{ ext(a.x1,a.y1); ext(a.xm,a.ym); ext(a.x2,a.y2); });
+  const bw=Math.max(1,x1-x0), sc=ST.size*PT_PER_CM/bw;   // pixels -> points
+  const T=(x,y)=>[(x-x0)*sc,(y-y0)*sc], TP=id=>T(P[id].x,P[id].y);
+  const c=ST.line, w=ST.w, tc=ST.text, fs=ST.fs, pr=[];
+  m.polygons.forEach(g=>pr.push({t:'poly',pts:g.pts.map(TP),fill:ST.fill===ST._aiFill?g.fill:ST.fill}));
+  const arrow=(tip,from)=>{ const u=nrm(sub(tip,from)), n=[-u[1],u[0]], L=Math.max(6,w*4.5), W=L*0.42, base=sub(tip,mul(u,L));
+    pr.push({t:'poly',pts:[tip,add(base,mul(n,W)),sub(base,mul(n,W))],fill:c}); };
+  m.segments.forEach(s=>{ let a=TP(s.a), b=TP(s.b); const L=Math.max(6,w*4.5)*0.8, u=nrm(sub(b,a));
+    const aa=s.arrow==='both'?add(a,mul(u,L)):a, bb=s.arrow!=='none'?sub(b,mul(u,L)):b;
+    pr.push({t:'seg',a:aa,b:bb,c,w,dash:s.dashed}); if(s.arrow!=='none') arrow(b,a); if(s.arrow==='both') arrow(a,b); });
+  m.circles.forEach(ci=>{ const o=TP(ci.center), r=ci.r*sc; pr.push({t:'arc',c:o,r,a0:0,a1:360,col:c,w,dash:ci.dashed}); });
+  m.arcs.forEach(a=>{ const p1=T(a.x1,a.y1), pm=T(a.xm,a.ym), p2=T(a.x2,a.y2), cc=circ3(p1,pm,p2);
+    if(!cc||cc.r>1e5){ pr.push({t:'seg',a:p1,b:p2,c,w,dash:a.dashed}); return; }
+    const s=angOf(sub(p1,cc.c)), e=angOf(sub(p2,cc.c)), mm=angOf(sub(pm,cc.c));
+    if(cwSweep(s,mm)<=cwSweep(s,e)) pr.push({t:'arc',c:cc.c,r:cc.r,a0:s,a1:s+cwSweep(s,e),col:c,w,dash:a.dashed});
+    else pr.push({t:'arc',c:cc.c,r:cc.r,a0:e,a1:e+cwSweep(e,s),col:c,w,dash:a.dashed}); });
+  const mw=Math.max(.75,w*0.75);
+  m.angles.forEach(g=>{ const v=TP(g.v), A=TP(g.a), B=TP(g.b), ua=nrm(sub(A,v)), ub=nrm(sub(B,v));
+    const short=Math.min(len(sub(A,v)),len(sub(B,v))), r0=Math.max(8,Math.min(18,short*0.28));
+    let bis=nrm(add(ua,ub)); if(len(add(ua,ub))<1e-6) bis=[-ua[1],ua[0]];
+    if(g.right){ const s=r0*0.75, p1=add(v,mul(ua,s)), p2=add(v,mul(ub,s)), p3=add(p1,mul(ub,s));
+      pr.push({t:'seg',a:p1,b:p3,c,w:mw}); pr.push({t:'seg',a:p2,b:p3,c,w:mw}); }
+    else { let s=angOf(ua), e=angOf(ub); if(cwSweep(s,e)>180){ const t=s; s=e; e=t; }
+      for(let i=0;i<g.count;i++) pr.push({t:'arc',c:v,r:r0+i*3,a0:s,a1:s+cwSweep(s,e),col:c,w:mw}); }
+    if(g.text){ const rr=(g.right?r0*0.75*1.41:r0+(g.count-1)*3)+fs*0.75; const q=add(v,mul(bis,rr)); pr.push({t:'txt',p:q,s:g.text,c:tc,fs:fs*0.85}); } });
+  m.ticks.forEach(t=>{ const a=TP(t.a), b=TP(t.b), u=nrm(sub(b,a)), n=[-u[1],u[0]], md=mid(a,b), h=5;
+    for(let i=0;i<t.count;i++){ const o=add(md,mul(u,(i-(t.count-1)/2)*3.2)); pr.push({t:'seg',a:add(o,mul(n,h)),b:sub(o,mul(n,h)),c,w:mw}); } });
+  m.points.forEach(p=>{ if(p.dot){ const q=TP(p.id); pr.push({t:'dot',p:q,r:Math.max(2,w*1.6),c}); } });
+  // labels: at the AI's label position, but kept at a readable distance from the point
+  m.points.forEach(p=>{ if(!p.label) return; const q=TP(p.id); let l=T(p.lx,p.ly), d=sub(l,q);
+    const want=fs*0.75; if(len(d)<1e-6) d=[0,-1]; if(len(d)<want||len(d)>want*2.2) l=add(q,mul(nrm(d),want));
+    pr.push({t:'txt',p:l,s:p.label,c:tc,fs}); });
+  m.texts.forEach(t=>pr.push({t:'txt',p:T(t.x,t.y),s:t.text,c:tc,fs:fs*0.85}));
+  return {prims:pr,bb:bboxPrims(pr)}; }
+function txtBox(p){ const w=p.fs*(0.6*Math.max(1,[...p.s].length)+0.6), h=p.fs*1.35; return {x:p.p[0]-w/2,y:p.p[1]-h/2,w,h}; }
+function bboxPrims(pr){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; const e=(x,y)=>{ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); };
+  pr.forEach(p=>{ if(p.t==='seg'){ e(...p.a); e(...p.b); } else if(p.t==='poly') p.pts.forEach(q=>e(...q));
+    else if(p.t==='arc'){ arcPts(p).forEach(q=>e(...q)); } else if(p.t==='dot'){ e(p.p[0]-p.r,p.p[1]-p.r); e(p.p[0]+p.r,p.p[1]+p.r); }
+    else if(p.t==='txt'){ const b=txtBox(p); e(b.x,b.y); e(b.x+b.w,b.y+b.h); } });
+  if(x0>x1) return {x:0,y:0,w:1,h:1}; const pad=2; return {x:x0-pad,y:y0-pad,w:x1-x0+2*pad,h:y1-y0+2*pad}; }
+function arcPts(p){ const out=[], n=Math.max(4,Math.ceil((p.a1-p.a0)/10)); for(let i=0;i<=n;i++){ const a=(p.a0+(p.a1-p.a0)*i/n)/DEG; out.push([p.c[0]+p.r*Math.cos(a),p.c[1]+p.r*Math.sin(a)]); } return out; }
+
+/* ================= SVG (preview and picture fallback) ================= */
+const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+const f2=v=>+v.toFixed(2);
+function arcPath(p){ const full=p.a1-p.a0>=359.99;
+  if(full) return `<circle cx="${f2(p.c[0])}" cy="${f2(p.c[1])}" r="${f2(p.r)}"`;
+  const s=[p.c[0]+p.r*Math.cos(p.a0/DEG),p.c[1]+p.r*Math.sin(p.a0/DEG)], e=[p.c[0]+p.r*Math.cos(p.a1/DEG),p.c[1]+p.r*Math.sin(p.a1/DEG)];
+  return `<path d="M${f2(s[0])} ${f2(s[1])}A${f2(p.r)} ${f2(p.r)} 0 ${p.a1-p.a0>180?1:0} 1 ${f2(e[0])} ${f2(e[1])}"`; }
+function primsSVG(pr){ return pr.map(p=>{
+  const dash=(d,w)=>d?` stroke-dasharray="${f2(w*3)} ${f2(w*2.2)}"`:'';
+  if(p.t==='seg') return `<line x1="${f2(p.a[0])}" y1="${f2(p.a[1])}" x2="${f2(p.b[0])}" y2="${f2(p.b[1])}" stroke="${p.c}" stroke-width="${p.w}" stroke-linecap="round"${dash(p.dash,p.w)}/>`;
+  if(p.t==='arc') return arcPath(p)+` fill="none" stroke="${p.col}" stroke-width="${p.w}"${dash(p.dash,p.w)}/>`;
+  if(p.t==='poly') return `<polygon points="${p.pts.map(q=>f2(q[0])+','+f2(q[1])).join(' ')}" fill="${p.fill}"/>`;
+  if(p.t==='dot') return `<circle cx="${f2(p.p[0])}" cy="${f2(p.p[1])}" r="${f2(p.r)}" fill="${p.c}"/>`;
+  if(p.t==='txt') return `<text x="${f2(p.p[0])}" y="${f2(p.p[1])}" font-family="UULA Sans, Segoe UI, sans-serif" font-size="${p.fs}" fill="${p.c}" text-anchor="middle" dominant-baseline="central"${hasAr(p.s)?' direction="rtl"':''}>${esc(p.s)}</text>`;
+  return ''; }).join(''); }
+function outSVG(pr,bb){ return `<svg xmlns="http://www.w3.org/2000/svg" width="${f2(bb.w)}pt" height="${f2(bb.h)}pt" viewBox="${f2(bb.x)} ${f2(bb.y)} ${f2(bb.w)} ${f2(bb.h)}">${primsSVG(pr)}</svg>`; }
+
+/* ================= preview with draggable points ================= */
+let OVER=false, UNDO=[], DRAG=null, LAST=null;
+function draw(){
+  const fig=$('fig'); if(!M||!M.points.length){ fig.setAttribute('hidden',''); $('pvPh').hidden=false; $('pvTools').hidden=true; $('insert').disabled=true; return; }
+  const {prims,bb}=build(M); LAST={prims,bb};
+  fig.removeAttribute('hidden'); $('pvPh').hidden=true; $('pvTools').hidden=false; $('insert').disabled=false;
+  const pad=10, vb=[bb.x-pad,bb.y-pad,bb.w+2*pad,bb.h+2*pad];
+  fig.setAttribute('viewBox',vb.join(' '));
+  let bg='';
+  if(OVER&&IMG){ // original image in the same coordinates
+    const P={}; M.points.forEach(p=>P[p.id]=p); const xs=M.points.map(p=>p.x).concat(M.circles.flatMap(c=>[P[c.center].x-c.r,P[c.center].x+c.r]),M.arcs.flatMap(a=>[a.x1,a.xm,a.x2]));
+    const x0=Math.min(...xs), x1=Math.max(...xs), ys=M.points.map(p=>p.y).concat(M.circles.flatMap(c=>[P[c.center].y-c.r,P[c.center].y+c.r]),M.arcs.flatMap(a=>[a.y1,a.ym,a.y2])), y0=Math.min(...ys);
+    const sc=ST.size*PT_PER_CM/Math.max(1,x1-x0);
+    bg=`<image href="${IMG.url}" x="${f2(-x0*sc)}" y="${f2(-y0*sc)}" width="${f2(IMG.w*sc)}" height="${f2(IMG.h*sc)}" opacity=".35" preserveAspectRatio="none"/>`; }
+  const P={}; M.points.forEach(p=>P[p.id]=p);
+  // handles: the build maps image px -> points; recompute with the same transform
+  const hs=handleXY(); const hr=Math.max(5,bb.w/40);
+  fig.innerHTML=`<rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#fff"/>`+bg+primsSVG(prims)+hs.map(h=>`<circle class="hp" data-id="${esc(h.id)}" cx="${f2(h.x)}" cy="${f2(h.y)}" r="${f2(hr)}"><title>✋ اسحب لتعديل موضع النقطة</title></circle>`).join(''); }
+function handleXY(){ const P={}; M.points.forEach(p=>P[p.id]=p);
+  let x0=1e9,y0=1e9,x1=-1e9; const ext=(x,y)=>{ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); };
+  M.points.forEach(p=>ext(p.x,p.y)); M.circles.forEach(c=>{ const o=P[c.center]; ext(o.x-c.r,o.y-c.r); ext(o.x+c.r,o.y+c.r); }); M.arcs.forEach(a=>{ ext(a.x1,a.y1); ext(a.xm,a.ym); ext(a.x2,a.y2); });
+  const sc=ST.size*PT_PER_CM/Math.max(1,x1-x0); HX={x0,y0,sc}; return M.points.map(p=>({id:p.id,x:(p.x-x0)*sc,y:(p.y-y0)*sc})); }
+let HX=null;
+function svgPt(e){ const fig=$('fig'), pt=fig.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const r=pt.matrixTransform(fig.getScreenCTM().inverse()); return [r.x,r.y]; }
+$('fig').addEventListener('pointerdown',e=>{ const h=e.target.closest('.hp'); if(!h) return; e.preventDefault();
+  const p=M.points.find(q=>q.id===h.dataset.id); if(!p) return; UNDO.push(JSON.stringify(M)); if(UNDO.length>40) UNDO.shift(); $('undoBtn').disabled=false;
+  DRAG={p,start:svgPt(e),x:p.x,y:p.y,lx:p.lx,ly:p.ly,hx:HX}; $('fig').classList.add('drag'); $('fig').setPointerCapture(e.pointerId); });
+$('fig').addEventListener('pointermove',e=>{ if(!DRAG) return; const q=svgPt(e), dx=(q[0]-DRAG.start[0])/DRAG.hx.sc, dy=(q[1]-DRAG.start[1])/DRAG.hx.sc, p=DRAG.p;
+  const nx=DRAG.x+dx, ny=DRAG.y+dy; // a circle centre drags its circle; points on it are not moved
+  p.x=nx; p.y=ny; p.lx=DRAG.lx+dx; p.ly=DRAG.ly+dy; HX=DRAG.hx; requestAnimationFrame(draw); });
+const endDrag=()=>{ if(!DRAG) return; DRAG=null; $('fig').classList.remove('drag'); draw(); save(); };
+$('fig').addEventListener('pointerup',endDrag); $('fig').addEventListener('pointercancel',endDrag);
+$('undoBtn').onclick=()=>{ if(!UNDO.length) return; M=JSON.parse(UNDO.pop()); $('undoBtn').disabled=!UNDO.length; draw(); save(); };
+$('ovBtn').onclick=()=>{ OVER=!OVER; $('ovBtn').setAttribute('aria-pressed',String(OVER)); draw(); };
+function save(){ try{ sessionStorage.setItem('ushp-model',JSON.stringify(M)); }catch(e){} }
+
+/* ================= image input ================= */
+function setImage(url){ return new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>{ IMG={url,w:im.naturalWidth,h:im.naturalHeight,el:im}; $('srcImg').src=url; $('srcImg').hidden=false; $('dropHint').hidden=true; $('clearImg').hidden=false; msg(''); res(); }; im.onerror=()=>{ msg('تعذّر فتح الصورة.','bad'); rej(); }; im.src=url; }); }
+function fileToImage(f){ if(!f||!/^image\//.test(f.type)){ msg('اختر ملف صورة.','bad'); return; } const r=new FileReader(); r.onload=()=>setImage(r.result); r.readAsDataURL(f); }
+$('fromFile').onclick=e=>{ e.stopPropagation(); $('picFile').click(); };
+$('picFile').onchange=()=>{ fileToImage($('picFile').files[0]); $('picFile').value=''; };
+$('drop').addEventListener('click',e=>{ if(e.target.closest('button')) return; $('drop').focus(); if(!IMG) $('picFile').click(); });
+$('drop').addEventListener('dragover',e=>{ e.preventDefault(); $('drop').classList.add('over'); });
+$('drop').addEventListener('dragleave',()=>$('drop').classList.remove('over'));
+$('drop').addEventListener('drop',e=>{ e.preventDefault(); $('drop').classList.remove('over'); const f=e.dataTransfer.files&&e.dataTransfer.files[0]; if(f) fileToImage(f); });
+document.addEventListener('paste',e=>{ if(e.target.closest&&e.target.closest('input,textarea')) return; const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>/^image\//.test(i.type)); if(it){ e.preventDefault(); fileToImage(it.getAsFile()); } });
+$('clearImg').onclick=e=>{ e.stopPropagation(); IMG=null; $('srcImg').hidden=true; $('srcImg').removeAttribute('src'); $('dropHint').hidden=false; $('clearImg').hidden=true; };
+let HOST=null;
+async function fromSelection(){
+  if(!HOST){ msg('افتح الأداة داخل باوربوينت أو وورد لأخذ الصورة المحددة.','bad'); return; }
+  try{ const b64=await new Promise((res,rej)=>Office.context.document.getSelectedDataAsync(Office.CoercionType.Image,{},r=>r.status==='succeeded'&&r.value?res(r.value):rej(r.error)));
+    await setImage('data:image/png;base64,'+b64); }
+  catch(e){ console.error(e); msg('حدد صورة الشكل أولًا ثم اضغط «المحددة».','bad'); } }
+$('fromSel').onclick=e=>{ e.stopPropagation(); fromSelection(); };
+$('selItem').onclick=fromSelection;
+
+// the image sent to the AI: white background, within the vision limits (long edge 1540, about 1500 tiles of 28px)
+function prepImage(){ const w0=IMG.w, h0=IMG.h; let s=Math.min(1,1540/Math.max(w0,h0));
+  while(s>0.05&&Math.ceil(w0*s/28)*Math.ceil(h0*s/28)>1500) s*=0.97;
+  // very small images are enlarged so thin lines and labels stay readable
+  if(Math.max(w0,h0)*s<700) s=Math.min(700/Math.max(w0,h0),3);
+  const w=Math.max(1,Math.round(w0*s)), h=Math.max(1,Math.round(h0*s)), cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+  const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.imageSmoothingQuality='high'; g.drawImage(IMG.el,0,0,w,h);
+  let url=cv.toDataURL('image/png'), mime='image/png'; if(url.length>3.5e6){ url=cv.toDataURL('image/jpeg',0.92); mime='image/jpeg'; }
+  return {b64:url.split(',')[1],mime,w,h,s}; }
+
+$('analyze').onclick=async()=>{
+  if(!aiReady()){ openSettings(); return; }
+  if(!IMG){ msg('أضف صورة الشكل أولًا.','bad'); $('drop').focus(); return; }
+  const b=$('analyze'); b.disabled=true; $('anTxt').innerHTML='<span class="spin"></span> جارٍ التحليل…'; msg('');
+  const t0=Date.now();
+  try{ const im=prepImage(); let m=await callAI(im);
+    // back to the original image's pixels
+    const k=1/im.s; m.points.forEach(p=>{ p.x*=k; p.y*=k; p.lx*=k; p.ly*=k; }); m.circles.forEach(c=>c.r*=k); m.arcs.forEach(a=>{ ['x1','y1','xm','ym','x2','y2'].forEach(q=>a[q]*=k); }); m.texts.forEach(t=>{ t.x*=k; t.y*=k; });
+    if(!m.points.length) throw new Error('لم يجد الذكاء الاصطناعي شكلًا هندسيًا في الصورة.');
+    M=cleanup(m); UNDO=[]; $('undoBtn').disabled=true; EDIT=null; $('insTxt').textContent='إدراج'; draw(); save();
+    msg('✓ تم التحليل في '+Math.round((Date.now()-t0)/1000)+' ث. اسحب أي نقطة لتعديلها، ثم اضغط «إدراج».','good'); }
+  catch(e){ console.error(e); msg(e.message||String(e),'bad'); }
+  b.disabled=false; $('anTxt').textContent='حلّل الشكل'; };
+
+/* ================= options + colors ================= */
+const MEMO=[['أسود','#000000'],['أزرق','#1f71de'],['أرجواني','#fe00fe'],['أصفر','#ffe600'],['أبيض','#ffffff']];
+const THEME=['#ffffff','#000000','#e7e6e6','#44546a','#4472c4','#ed7d31','#a5a5a5','#ffc000','#5b9bd5','#70ad47'];
+const STANDARD=['#c00000','#ff0000','#ffc000','#ffff00','#92d050','#00b050','#00b0f0','#0070c0','#002060','#7030a0'];
+function hex2hsl(h){ const r=parseInt(h.slice(1,3),16)/255,g=parseInt(h.slice(3,5),16)/255,b=parseInt(h.slice(5,7),16)/255; const mx=Math.max(r,g,b),mn=Math.min(r,g,b); let H=0,S=0; const L=(mx+mn)/2;
+  if(mx!==mn){ const d=mx-mn; S=L>.5?d/(2-mx-mn):d/(mx+mn); H= mx===r?((g-b)/d+(g<b?6:0)) : mx===g?((b-r)/d+2) : ((r-g)/d+4); H/=6; } return [H,S,L]; }
+function hsl2hex(H,S,L){ const f=(p,q,t)=>{ if(t<0)t+=1; if(t>1)t-=1; return t<1/6?p+(q-p)*6*t : t<1/2?q : t<2/3?p+(q-p)*(2/3-t)*6 : p; };
+  let r,g,b; if(!S){ r=g=b=L; } else { const q=L<.5?L*(1+S):L+S-L*S, p=2*L-q; r=f(p,q,H+1/3); g=f(p,q,H); b=f(p,q,H-1/3); }
+  return '#'+[r,g,b].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join(''); }
+function shades(h){ const [H,S,L]=hex2hsl(h); const mods=L>.95?[.95,.85,.75,.65,.5].map(m=>[0,m]):L<.05?[.5,.35,.25,.15,.05].map(m=>[1,m]):[[1,.8],[1,.6],[1,.4],[0,.75],[0,.5]];
+  return mods.map(([up,m])=>hsl2hex(H,S,up?L+(1-L)*m:L*m)); }
+(function buildPal(){ const sw=(c,t)=>{ const b=document.createElement('button'); b.type='button'; b.className='sw'; b.style.background=c; b.title=t||c; b.dataset.c=c; return b; };
+  MEMO.forEach(([n,c])=>$('palMine').appendChild(sw(c,n)));
+  const g=$('palGrid'), row=a=>{ const r=document.createElement('div'); r.className='row'; a.forEach(c=>r.appendChild(sw(c))); g.appendChild(r); }, gap=()=>{ const d=document.createElement('div'); d.className='gap'; g.appendChild(d); };
+  row(THEME); gap(); const sh=THEME.map(shades); for(let k=0;k<5;k++) row(THEME.map((_,i)=>sh[i][k])); gap(); row(STANDARD); })();
+let PALK=null;
+function paintColors(){ document.querySelectorAll('.cbtn').forEach(b=>b.querySelector('.cbar').style.background=ST[b.dataset.k]); }
+function setColor(c){ if(!PALK) return; ST[PALK]=c; LS.set(PALK,c); if(PALK==='fill') ST._aiFill=null; $('pal').hidden=true; paintColors(); draw(); }
+document.querySelectorAll('.cbtn').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); const p=$('pal'); if(!p.hidden&&PALK===b.dataset.k){ p.hidden=true; return; }
+  PALK=b.dataset.k; p.hidden=false; const r=b.getBoundingClientRect(); p.style.top=Math.min(r.bottom+4,innerHeight-p.offsetHeight-4)+'px'; p.style.left=Math.max(4,Math.min(r.left,innerWidth-p.offsetWidth-4))+'px'; }));
+$('pal').addEventListener('click',e=>{ e.stopPropagation(); const s=e.target.closest('.sw'); if(s) setColor(s.dataset.c); });
+$('palMore').onclick=()=>{ $('palCustom').value=/^#[0-9a-f]{6}$/i.test(ST[PALK])?ST[PALK]:'#000000'; $('palCustom').click(); };
+$('palCustom').addEventListener('input',()=>{ const k=PALK; setColor($('palCustom').value); PALK=k; });
+document.addEventListener('click',()=>{ $('pal').hidden=true; });
+// the shading color keeps the AI's own colors until the user picks one
+ST._aiFill=LS.get('fill',null)==null?ST.fill:null;
+[['wSel','w'],['fsSel','fs'],['sizeSel','size']].forEach(([id,k])=>{ const s=$(id); s.value=String(ST[k]); if(s.value!==String(ST[k])){ s.value=s.options[1].value; ST[k]=+s.value; }
+  s.onchange=()=>{ ST[k]=+s.value; LS.set(k,s.value); draw(); }; });
+paintColors();
+
+/* ================= settings ================= */
+function fillSet(p){ $('provSel').value=p; const P=PROV[p]; $('keyIn').value=AI.keyOf(p); $('modelIn').value=AI.modelOf(p); $('urlIn').value=AI.urlOf();
+  $('urlFld').hidden=p!=='local'; $('keyFld').querySelector('span').textContent=P.key?'المفتاح (API key)':'المفتاح (اختياري)'; $('provNote').innerHTML=P.note+'<br>🔒 يُحفظ المفتاح على هذا الجهاز فقط، ويُرسل مباشرة إلى الخدمة.'; $('setMsg').textContent=''; $('modelList').innerHTML=''; }
+function openSettings(){ fillSet(AI.prov||'claude'); $('setModal').hidden=false; setTimeout(()=>($('keyFld').hidden?$('modelIn'):$('keyIn')).focus(),50); }
+$('provSel').onchange=()=>fillSet($('provSel').value);
+$('eyeBtn').onclick=()=>{ $('keyIn').type=$('keyIn').type==='password'?'text':'password'; };
+const setMsg=(t,c)=>{ $('setMsg').textContent=t; $('setMsg').className=c||''; };
+async function refreshModels(auto){ const p=$('provSel').value, key=$('keyIn').value.trim(), url=$('urlIn').value.trim();
+  if(PROV[p].key&&!key){ setMsg('اكتب المفتاح أولًا.','bad'); return null; }
+  setMsg('جارٍ الاتصال…'); const ids=await listModels(p,key,url);
+  $('modelList').innerHTML=ids.map(i=>`<option value="${esc(i)}">`).join('');
+  const cur=$('modelIn').value.trim(); if(ids.length&&!ids.includes(cur)){ const best=ids.find(i=>PROV[p].pick.test(i))||ids[0]; $('modelIn').value=best; }
+  return ids; }
+$('listBtn').onclick=async()=>{ try{ const ids=await refreshModels(); if(ids) setMsg('✓ '+ids.length+' نموذج متاح.','good'); }catch(e){ setMsg(e.message,'bad'); } };
+$('setTest').onclick=async()=>{ try{ const ids=await refreshModels(); if(!ids) return; const m=$('modelIn').value.trim(); setMsg(ids.includes(m)?'✓ المفتاح يعمل، والنموذج متاح.':'✓ المفتاح يعمل. اختر نموذجًا من القائمة.','good'); }catch(e){ setMsg(e.message,'bad'); } };
+$('setSave').onclick=()=>{ const p=$('provSel').value; LS.set('prov',p); LS.set('key-'+p,$('keyIn').value.trim()); LS.set('model-'+p,$('modelIn').value.trim()||PROV[p].model); if(p==='local') LS.set('url',$('urlIn').value.trim());
+  badge(); if(!aiReady()){ setMsg(PROV[p].key?'اكتب المفتاح والنموذج.':'اكتب العنوان والنموذج.','bad'); return; } $('setModal').hidden=true; msg('✓ حُفظت الإعدادات.','good'); };
+$('setClose').onclick=()=>{ $('setModal').hidden=true; };
+$('setItem').onclick=openSettings; $('aiBadge').onclick=openSettings;
+
+/* ================= menu, about ================= */
+$('menuBtn').addEventListener('click',e=>{ e.stopPropagation(); const m=$('appMenu'); m.hidden=!m.hidden; $('menuBtn').setAttribute('aria-expanded',String(!m.hidden)); });
+document.addEventListener('click',e=>{ if(!e.target.closest('#menuWrap')){ $('appMenu').hidden=true; $('menuBtn').setAttribute('aria-expanded','false'); } });
+$('appMenu').addEventListener('click',()=>{ $('appMenu').hidden=true; });
+$('aboutBtn').onclick=()=>{ $('modalT').textContent='UULA Shapes '+VERSION; $('modalB').innerHTML='تعطيها صورة شكل هندسي، فيقرؤه الذكاء الاصطناعي وترسمه الأداة بأشكال باوربوينت أو وورد قابلة للتعديل.<br>كل مستخدم يستخدم ذكاءه الاصطناعي ومفتاحه.<br>By Zaher Alkablawi'; $('modal').hidden=false; };
+$('modalX').onclick=()=>{ $('modal').hidden=true; };
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ $('pal').hidden=true; $('modal').hidden=true; $('setModal').hidden=true; } });
+
+/* ================= updates (same as Arabic Math) ================= */
+(function(){
+  const head=()=>fetch('app.html?chk='+Date.now(),{method:'HEAD',cache:'no-store'}).then(r=>r.ok?(r.headers.get('etag')||r.headers.get('last-modified')):null).catch(()=>null);
+  let base=null, last=0;
+  async function check(manual){ last=Date.now(); const t=await head();
+    if(!base){ base=t; if(manual) msg(t?'لديك آخر إصدار.':'تعذّر الاتصال.'); return; }
+    if(t&&t!==base){ $('updBtn').hidden=false; if(manual) msg('يوجد تحديث. اضغط زر التحديث 🔄'); }
+    else if(manual) msg(t?'لديك آخر إصدار.':'تعذّر الاتصال.'); }
+  head().then(t=>{ base=t; });
+  setInterval(()=>check(false),60*60*1000);
+  const soon=()=>{ if(Date.now()-last>60*60*1000) check(false); };
+  window.addEventListener('focus',soon); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) soon(); });
+  $('updBtn').onclick=()=>{ save(); location.replace('app.html?v='+Date.now()); };
+  $('chkUpd').onclick=()=>check(true);
+})();
+
+/* ================= insert: PowerPoint (native shapes) ================= */
+let EDIT=null, ARC_PROBE=null, TRI_K=null;
+const b64u=s=>btoa(unescape(encodeURIComponent(s)));
+const canNative=()=>{ try{ return Office.context.requirements.isSetSupported('PowerPointApi','1.10'); }catch(e){ return false; } };
+const setSel=svg=>new Promise((res,rej)=>Office.context.document.setSelectedDataAsync(svg,{coercionType:Office.CoercionType.XmlSvg},r=>r.status==='succeeded'?res():rej(new Error(r.error&&r.error.message))));
+let GROUP_MADE=false;
+async function insertPPT(pr,bb,json){
+  GROUP_MADE=false;
+  await PowerPoint.run(async ctx=>{
+    const shapes=ctx.presentation.getSelectedSlides().getItemAt(0).shapes;
+    let ox=60, oy=60;
+    if(EDIT){ ox=EDIT.left; oy=EDIT.top; }
+    else { shapes.load('items/name'); let W=960,H=540; try{ const ps=ctx.presentation.pageSetup; ps.load('slideWidth,slideHeight'); await ctx.sync(); if(ps.slideWidth){ W=ps.slideWidth; H=ps.slideHeight; } }catch(e){ shapes.load('items/name'); await ctx.sync(); }
+      const n=shapes.items.filter(s=>s.name===TITLE).length; ox=Math.max(10,(W-bb.w)/2)+n*24; oy=Math.max(10,(H-bb.h)/2)+n*24; }
+    const X=x=>ox+(x-bb.x), Y=y=>oy+(y-bb.y), made=[], arcs=[], tris=[];
+    const line=(sh,c,w,dash)=>{ sh.lineFormat.visible=true; sh.lineFormat.color=c; sh.lineFormat.weight=w; sh.lineFormat.dashStyle=dash?'Dash':'Solid'; };
+    const tri=(A,B,C,fill)=>{ // any triangle: the Triangle shape with its apex handle and rotation
+      const P=[A,B,C]; let bi=0,bl=0; for(let i=0;i<3;i++){ const l=len(sub(P[(i+1)%3],P[i])); if(l>bl){ bl=l; bi=i; } }
+      let Q0=P[bi], Q1=P[(bi+1)%3]; const R=P[(bi+2)%3]; let u=nrm(sub(Q1,Q0)), nv=[u[1],-u[0]];
+      if(dot(sub(R,Q0),nv)<0){ const t=Q0; Q0=Q1; Q1=t; u=mul(u,-1); nv=[u[1],-u[0]]; }
+      const b=bl, h=Math.max(.5,dot(sub(R,Q0),nv)), t=Math.max(0,Math.min(1,dot(sub(R,Q0),u)/b)), c=add(add(Q0,mul(u,b/2)),mul(nv,h/2));
+      const s=shapes.addGeometricShape('Triangle',{left:X(c[0])-b/2,top:Y(c[1])-h/2,width:b,height:h});
+      s.rotation=normA(angOf(u)); s.fill.setSolidColor(fill); s.lineFormat.visible=false; made.push(s); tris.push({s,t}); };
+    for(const p of pr){
+      if(p.t==='seg'){ const a=[X(p.a[0]),Y(p.a[1])], b=[X(p.b[0]),Y(p.b[1])], dx=b[0]-a[0], dy=b[1]-a[1]; let s;
+        if(dx*dy<0){ const c=mid(a,b), W=Math.max(.01,Math.abs(dy)), H=Math.max(.01,Math.abs(dx)); s=shapes.addLine('Straight',{left:c[0]-W/2,top:c[1]-H/2,width:W,height:H}); s.rotation=90; }
+        else s=shapes.addLine('Straight',{left:Math.min(a[0],b[0]),top:Math.min(a[1],b[1]),width:Math.max(.01,Math.abs(dx)),height:Math.max(.01,Math.abs(dy))});
+        line(s,p.c,p.w,p.dash); made.push(s); }
+      else if(p.t==='arc'){ const full=p.a1-p.a0>=359.99, box={left:X(p.c[0]-p.r),top:Y(p.c[1]-p.r),width:2*p.r,height:2*p.r};
+        const s=shapes.addGeometricShape(full?'Ellipse':'Arc',box); s.fill.clear(); line(s,p.col,p.w,p.dash); made.push(s); if(!full) arcs.push({s,a0:p.a0,a1:p.a1}); }
+      else if(p.t==='poly'){ for(let i=1;i<p.pts.length-1;i++) tri(p.pts[0],p.pts[i],p.pts[i+1],p.fill); }
+      else if(p.t==='dot'){ const s=shapes.addGeometricShape('Ellipse',{left:X(p.p[0]-p.r),top:Y(p.p[1]-p.r),width:2*p.r,height:2*p.r}); s.fill.setSolidColor(p.c); s.lineFormat.visible=false; made.push(s); }
+      else if(p.t==='txt'){ const b=txtBox(p);
+        const s=shapes.addTextBox(hasAr(p.s)?p.s:'‎'+p.s+'‎',{left:X(b.x),top:Y(b.y),width:b.w,height:b.h}); const tf=s.textFrame;
+        tf.wordWrap=false; tf.autoSizeSetting='AutoSizeNone'; tf.leftMargin=0; tf.rightMargin=0; tf.topMargin=0; tf.bottomMargin=0; tf.verticalAlignment='Middle';
+        tf.textRange.font.name='UULA Sans'; tf.textRange.font.size=p.fs; tf.textRange.font.color=p.c; tf.textRange.paragraphFormat.horizontalAlignment='Center';
+        s.fill.clear(); s.lineFormat.visible=false; made.push(s); } }
+    // one trip: create the shapes, read their ids, calibrate the arc/triangle handle units (once per session)
+    let tmp=null, pv=null, tv=null;
+    if(arcs.length&&ARC_PROBE==null){ tmp=shapes.addGeometricShape('Arc',{left:0,top:0,width:10,height:10}); pv=tmp.adjustments.get(0); }
+    if(tris.length&&TRI_K==null) tv=tris[0].s.adjustments.get(0);
+    made.forEach(s=>s.load('id')); await ctx.sync();
+    if(pv){ ARC_PROBE=pv.value; tmp.delete(); } if(tv) TRI_K=(tv.value||.5)/.5;
+    // defaults: the arc starts at 270° (in degrees or 60000ths), the triangle apex in the middle
+    if(arcs.length){ const big=Math.abs(ARC_PROBE)>1000, neg=ARC_PROBE<0, k=big?60000:1, conv=a=>{ let x=normA(a); if(neg&&x>180) x-=360; return x*k; };
+      arcs.forEach(a=>{ a.s.adjustments.set(0,conv(a.a0)); a.s.adjustments.set(1,conv(a.a1)); }); }
+    if(tris.length) tris.forEach(o=>o.s.adjustments.set(0,o.t*TRI_K));
+    GROUP_MADE=true;
+    const g=made.length>1?shapes.addGroup(made.map(s=>s.id)):made[0]; g.name=TITLE; g.tags.add(TAG,json); g.load('id'); await ctx.sync();
+    if(EDIT){ const old=shapes.getItemOrNullObject(EDIT.id); await ctx.sync(); if(!old.isNullObject){ old.delete(); await ctx.sync(); } EDIT.id=g.id; }
+  }); }
+async function insertPicPPT(svg,json){ await setSel(svg);
+  await PowerPoint.run(async ctx=>{ const shapes=ctx.presentation.getSelectedSlides().getItemAt(0).shapes; shapes.load('items/id'); await ctx.sync();
+    const s=shapes.items[shapes.items.length-1]; s.name=TITLE; s.tags.add(TAG,json); await ctx.sync(); }); }
+
+/* ================= insert: Word (native shapes through OOXML, picture as fallback) ================= */
+const EMU=12700, E=v=>Math.round(v*EMU), hx=c=>String(c).replace('#','').toUpperCase();
+function wordXML(pr,bb,json){
+  let id=1; const sh=[];
+  const ln=(c,w,dash)=>`<a:ln w="${E(w)}" cap="rnd"><a:solidFill><a:srgbClr val="${hx(c)}"/></a:solidFill>${dash?'<a:prstDash val="dash"/>':''}<a:round/></a:ln>`;
+  const sp=(x,y,w,h,geom,fill,line,extra)=>{ id++; return `<wps:wsp><wps:cNvPr id="${id}" name="${extra&&extra.name||'Shape '+id}"/><wps:cNvSpPr${extra&&extra.tb?' txBox="1"':''}/><wps:spPr><a:xfrm><a:off x="${E(x-bb.x)}" y="${E(y-bb.y)}"/><a:ext cx="${Math.max(1,E(w))}" cy="${Math.max(1,E(h))}"/></a:xfrm>${geom}${fill}${line}</wps:spPr>${extra&&extra.tx||''}<wps:bodyPr${extra&&extra.body||''}/></wps:wsp>`; };
+  const cust=(w,h,d)=>`<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst><a:path w="${Math.max(1,E(w))}" h="${Math.max(1,E(h))}"${d.fill?'':' fill="none"'}>${d.p}</a:path></a:pathLst></a:custGeom>`;
+  const noFill='<a:noFill/>', sol=c=>`<a:solidFill><a:srgbClr val="${hx(c)}"/></a:solidFill>`, noLn='<a:ln><a:noFill/></a:ln>';
+  for(const p of pr){
+    if(p.t==='seg'){ const x=Math.min(p.a[0],p.b[0]), y=Math.min(p.a[1],p.b[1]), w=Math.abs(p.a[0]-p.b[0]), h=Math.abs(p.a[1]-p.b[1]);
+      const P=q=>`<a:pt x="${E(q[0]-x)}" y="${E(q[1]-y)}"/>`; sh.push(sp(x,y,w,h,cust(w,h,{p:`<a:moveTo>${P(p.a)}</a:moveTo><a:lnTo>${P(p.b)}</a:lnTo>`}),noFill,ln(p.c,p.w,p.dash))); }
+    else if(p.t==='arc'){ const x=p.c[0]-p.r, y=p.c[1]-p.r, d=2*p.r;
+      if(p.a1-p.a0>=359.99) sh.push(sp(x,y,d,d,'<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>',noFill,ln(p.col,p.w,p.dash)));
+      else { const s=[p.r+p.r*Math.cos(p.a0/DEG),p.r+p.r*Math.sin(p.a0/DEG)];
+        sh.push(sp(x,y,d,d,cust(d,d,{p:`<a:moveTo><a:pt x="${E(s[0])}" y="${E(s[1])}"/></a:moveTo><a:arcTo wR="${E(p.r)}" hR="${E(p.r)}" stAng="${Math.round(normA(p.a0)*60000)}" swAng="${Math.round((p.a1-p.a0)*60000)}"/>`}),noFill,ln(p.col,p.w,p.dash))); } }
+    else if(p.t==='poly'){ const xs=p.pts.map(q=>q[0]), ys=p.pts.map(q=>q[1]), x=Math.min(...xs), y=Math.min(...ys), w=Math.max(...xs)-x, h=Math.max(...ys)-y;
+      const P=q=>`<a:pt x="${E(q[0]-x)}" y="${E(q[1]-y)}"/>`; sh.push(sp(x,y,w,h,cust(w,h,{fill:1,p:`<a:moveTo>${P(p.pts[0])}</a:moveTo>`+p.pts.slice(1).map(q=>`<a:lnTo>${P(q)}</a:lnTo>`).join('')+'<a:close/>'}),sol(p.fill),noLn)); }
+    else if(p.t==='dot') sh.push(sp(p.p[0]-p.r,p.p[1]-p.r,2*p.r,2*p.r,'<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>',sol(p.c),noLn));
+    else if(p.t==='txt'){ const b=txtBox(p), ar=hasAr(p.s), sz=Math.round(p.fs*2);
+      const run=`<w:r><w:rPr><w:rFonts w:ascii="UULA Sans" w:hAnsi="UULA Sans" w:cs="UULA Sans"/><w:color w:val="${hx(p.c)}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${ar?'<w:rtl/>':''}</w:rPr><w:t xml:space="preserve">${esc(p.s)}</w:t></w:r>`;
+      const tx=`<wps:txbx><w:txbxContent><w:p><w:pPr>${ar?'<w:bidi/>':''}<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${run}</w:p></w:txbxContent></wps:txbx>`;
+      sh.push(sp(b.x,b.y,b.w,b.h,'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',noFill,noLn,{tb:1,tx,body:' wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr" anchorCtr="0"'})); } }
+  const cx=E(bb.w), cy=E(bb.h);
+  const grp=`<wpg:wgp><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/><a:chOff x="0" y="0"/><a:chExt cx="${cx}" cy="${cy}"/></a:xfrm></wpg:grpSpPr>${sh.join('')}</wpg:wgp>`;
+  const drawing=`<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${1000+Math.floor(Math.random()*9e5)}" name="${TITLE}" descr="${esc(json)}"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup">${grp}</a:graphicData></a:graphic></wp:inline></w:drawing>`;
+  const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" mc:Ignorable="w14 wp14"';
+  const body=`<w:p><w:r><mc:AlternateContent><mc:Choice Requires="wpg">${drawing}</mc:Choice></mc:AlternateContent></w:r></w:p>`;
+  const doc=`<w:document ${NS}><w:body>${body}</w:body></w:document>`;
+  return `<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage"><pkg:part pkg:name="/_rels/.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml"><pkg:xmlData><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships></pkg:xmlData></pkg:part><pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"><pkg:xmlData>${doc}</pkg:xmlData></pkg:part></pkg:package>`; }
+async function insertWord(pr,bb,svg,json){
+  try{ await Word.run(async ctx=>{ ctx.document.getSelection().insertOoxml(wordXML(pr,bb,json),'Replace'); await ctx.sync(); }); return ''; }
+  catch(e){ console.error(e);
+    await Word.run(async ctx=>{ const pic=ctx.document.getSelection().insertInlinePictureFromBase64(b64u(svg),'Replace'); pic.altTextTitle=TITLE; pic.altTextDescription=json; await ctx.sync(); });
+    return 'أُدرج كصورة (يمكن تحويلها إلى أشكال: زر يمين ← تحويل إلى شكل).'; } }
+
+$('insert').onclick=async()=>{
+  if(!M) return; if(!HOST){ msg('افتح الأداة داخل باوربوينت أو وورد للإدراج.','bad'); return; }
+  const {prims,bb}=build(M), svg=outSVG(prims,bb), json=JSON.stringify({v:1,m:M,st:{line:ST.line,text:ST.text,fill:ST.fill,w:ST.w,fs:ST.fs,size:ST.size}});
+  $('insert').disabled=true; msg('جارٍ الرسم…');
+  try{ let note='';
+    if(HOST==='PowerPoint'){ if(canNative()){ try{ await insertPPT(prims,bb,json); } catch(err){ console.error(err); if(GROUP_MADE) throw err; await insertPicPPT(svg,json); note='أُدرج كصورة لأن نسخة باوربوينت لا تدعم الأشكال من الإضافات.'; } }
+      else { await insertPicPPT(svg,json); note='أُدرج كصورة لأن نسخة باوربوينت لا تدعم الأشكال من الإضافات.'; } }
+    else note=await insertWord(prims,bb,svg,json);
+    msg(note||(EDIT?'✓ تم تحديث الشكل.':'✓ تم الرسم بأشكال قابلة للتعديل.'),note?'':'good'); }
+  catch(e){ console.error(e); msg('تعذّر الإدراج'+(e&&e.message?' ('+String(e.message).slice(0,90)+')':''),'bad'); }
+  $('insert').disabled=false; };
+
+// edit a drawing this tool inserted (PowerPoint): reads the hidden tag back
+$('editItem').onclick=async()=>{
+  if(HOST!=='PowerPoint'){ msg(HOST?'تعديل الشكل المحدد متاح في باوربوينت.':'افتح الأداة داخل باوربوينت.','bad'); return; }
+  try{ await PowerPoint.run(async ctx=>{ const ss=ctx.presentation.getSelectedShapes(); ss.load('items/id,items/left,items/top'); await ctx.sync();
+      if(!ss.items.length) throw new Error('حدد الشكل أولًا.'); const s=ss.items[0], t=s.tags.getItemOrNullObject(TAG); t.load('value'); await ctx.sync();
+      if(t.isNullObject) throw new Error('هذا الشكل لم يُرسم بهذه الأداة.'); const d=JSON.parse(t.value);
+      M=d.m; Object.assign(ST,d.st||{}); ['w','fs','size'].forEach(k=>{ $({w:'wSel',fs:'fsSel',size:'sizeSel'}[k]).value=String(ST[k]); }); paintColors();
+      EDIT={id:s.id,left:s.left,top:s.top}; $('insTxt').textContent='تحديث'; UNDO=[]; draw(); msg('✏️ عدّل ثم اضغط «تحديث».'); }); }
+  catch(e){ msg(e.message||String(e),'bad'); } };
+
+/* ================= start ================= */
+try{ const s=sessionStorage.getItem('ushp-model'); if(s){ M=JSON.parse(s); } }catch(e){}
+badge(); draw();
+try{ if(window.Office&&Office.onReady) Office.onReady(info=>{ HOST=info&&info.host?(info.host==='PowerPoint'||info.host===Office.HostType.PowerPoint?'PowerPoint':info.host==='Word'||info.host===Office.HostType.Word?'Word':null):null; }); }catch(e){}
+window.__ushp={get M(){ return M; }, set M(v){ M=v; draw(); }, ST, sanitize, cleanup, build, outSVG, wordXML, prompt, SCHEMA, callAI, setImage, prepImage, draw};
+</script>
+</body>
+</html>
