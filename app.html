@@ -33,7 +33,7 @@ header .sub{color:#9aa3b0;font-size:13px;font-weight:500}
 .menu button:hover{background:var(--bg)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
 /* image input */
-#drop{border:1.5px dashed #b9c4d3;border-radius:10px;background:#fff;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;text-align:center;cursor:pointer;outline:none;position:relative}
+#drop{border:1.5px dashed #b9c4d3;border-radius:10px;background:#fff;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px;text-align:center;cursor:pointer;outline:none;position:relative}
 #drop:focus,#drop.over{border-color:var(--accent);background:var(--soft)}
 #drop .hint{font-size:12px;color:var(--muted)}
 #drop img{max-width:100%;max-height:150px;display:block;border-radius:4px}
@@ -49,9 +49,11 @@ header .sub{color:#9aa3b0;font-size:13px;font-weight:500}
 .acts .btn{flex:1}
 /* preview */
 #pv{position:relative;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:60px;padding-top:30px}
-#pv svg{display:block;width:100%;height:auto;touch-action:none}
+#pvScroll{overflow:auto;resize:vertical;min-height:120px;height:240px;max-height:80vh}
+#pvScroll:has(#fig[hidden]){height:auto;min-height:0;resize:none}
+#pv svg{display:block;width:100%;height:auto;touch-action:none;margin:auto}
 #pv .ph{padding:22px 10px;text-align:center;color:#9aa3b0;font-size:12px}
-#pv .tools{position:absolute;top:5px;left:5px;display:flex;gap:4px}
+#pv .tools{position:absolute;top:5px;left:5px;right:5px;display:flex;gap:4px}
 #pv .tools .ib{width:26px;height:26px}
 #pv .ib[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 #fig .hp{fill:transparent;stroke:none;cursor:grab}
@@ -59,7 +61,12 @@ header .sub{color:#9aa3b0;font-size:13px;font-weight:500}
 #fig.drag .hp{cursor:grabbing}
 /* options */
 .opt{display:flex;align-items:center;gap:6px}
-.opt>.label{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;min-width:46px}
+#opts{display:flex;flex-direction:column;gap:6px;padding:6px}
+.opt .ic{flex:1;display:flex;align-items:center;gap:3px;height:28px;border:1px solid var(--line);border-radius:7px;background:#fff;padding:0 2px 0 6px;min-width:0;color:var(--muted)}
+.opt .ic:hover{border-color:var(--accent)}
+.opt .ic svg{flex:none}
+.aa{display:inline-flex;align-items:baseline;font-family:Cambria,Georgia,serif;font-weight:700;line-height:1;flex:none}.aa b:first-child{font-size:15px}.aa b+b{font-size:10px}
+.opt .ic select{border:0;height:26px;flex:1;min-width:0;background:none;padding:0}
 .opt select,.opt input[type=number]{height:28px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:12px;padding:0 4px;min-width:0}
 .opt select{flex:1}
 .q{width:28px;height:28px;border:1px solid var(--line);border-radius:7px;background:#fff;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;position:relative;flex:none}
@@ -128,8 +135,8 @@ footer{text-align:center;font-size:11.5px;color:var(--muted);direction:ltr}
     <img id="srcImg" alt="" hidden>
     <button type="button" class="ib" id="clearImg" hidden title="✕ إزالة الصورة" aria-label="إزالة الصورة"><svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
     <div id="dropHint">
-      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#9aa3b0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg>
-      <div class="hint">الصق صورة الشكل (Ctrl+V) أو اسحبها هنا</div>
+      <svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:-4px;margin-inline-end:4px" fill="none" stroke="#9aa3b0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg>
+      <span class="hint">الصق صورة الشكل (Ctrl+V) أو اسحبها هنا</span>
     </div>
     <div class="row">
       <button type="button" class="btn" id="fromSel" title="📌 أخذ الصورة المحددة في الشريحة أو المستند"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h3M13 4h3v3M16 13v3h-3M7 16H4v-3"/><rect x="7" y="7" width="6" height="6" rx="1"/></svg>المحددة</button>
@@ -140,33 +147,35 @@ footer{text-align:center;font-size:11.5px;color:var(--muted);direction:ltr}
   <button type="button" class="btn primary wide" id="analyze" title="✨ يقرأ الذكاء الاصطناعي الشكل ويحوّله إلى أشكال"><svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6zM15.5 12.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span id="anTxt">حلّل الشكل</span></button>
   <div id="aiRow"><div id="aiBadge" title="⚙️ اختيار الذكاء الاصطناعي وإدخال المفتاح"></div><select id="aiQuick" hidden title="🔁 التبديل السريع بين الذكاءات المحفوظة"></select><button type="button" class="ib" id="aiGear" title="⚙️ إعدادات الذكاء الاصطناعي والمفاتيح"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></svg></button></div>
 
-  <div id="pv">
-    <div class="ph" id="pvPh">ستظهر هنا معاينة الشكل بعد التحليل</div>
-    <svg id="fig" hidden xmlns="http://www.w3.org/2000/svg"></svg>
-    <div class="tools" id="pvTools" hidden>
-      <button type="button" class="ib" id="ovBtn" aria-pressed="false" title="👁️ إظهار الصورة الأصلية خلف الشكل"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.3"/></svg></button>
-      <button type="button" class="ib" id="undoBtn" disabled title="↩️ تراجع عن آخر سحب"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 5L4 8.5 7.5 12"/><path d="M4 8.5h7.5a4.5 4.5 0 0 1 0 9H9"/></svg></button>
-    </div>
-  </div>
-
   <div class="card" id="opts">
-    <div class="opt"><span class="label">الخطوط</span>
+    <div class="opt">
       <button type="button" class="q cbtn" data-k="line" title="🎨 لون الخطوط"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 15L16 5"/></svg><span class="cbar"></span></button>
-      <select id="wSel" title="📏 سماكة الخطوط"><option value="1">1 نقطة</option><option value="1.5">1.5 نقطة</option><option value="2.25">2.25 نقطة</option><option value="3">3 نقاط</option></select>
+      <label class="ic" title="📏 سماكة الخطوط"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M4 5.5h12" stroke-width="1"/><path d="M4 10h12" stroke-width="2"/><path d="M4 15h12" stroke-width="3.2"/></svg><select id="wSel"><option value="1">1</option><option value="1.5">1.5</option><option value="2.25">2.25</option><option value="3">3</option></select></label>
+      <button type="button" class="q cbtn" data-k="fill" title="🎨 لون المناطق المظللة"><svg viewBox="0 0 20 20" width="15" height="15"><path d="M4 15L10 4l6 11z" fill="currentColor" opacity=".55"/></svg><span class="cbar"></span></button>
+      <label class="ic" title="↔️ عرض الشكل عند الإدراج (سم)"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14M6 7l-3 3 3 3M14 7l3 3-3 3"/></svg><select id="sizeSel"><option value="5">5</option><option value="6">6</option><option value="8">8</option><option value="10">10</option><option value="12">12</option><option value="15">15</option></select></label>
     </div>
-    <div class="opt" style="margin-top:6px"><span class="label">الكتابة</span>
+    <div class="opt">
       <button type="button" class="q cbtn" data-k="text" title="🎨 لون الحروف والكتابة"><b style="font-size:13px">أ</b><span class="cbar"></span></button>
-      <select id="fontSel" dir="ltr" title="🔤 نوع الخط" style="flex:1.6"><option value="Cambria Math">Cambria</option><option value="UULA Sans">UULA Sans</option><option value="Times New Roman">Times</option></select>
-      <select id="fsSel" title="🔠 حجم الحروف"><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="24">24</option></select>
+      <select id="fontSel" dir="ltr" title="🔤 نوع الخط" style="flex:1.5"><option value="Cambria Math">Cambria</option><option value="UULA Sans">UULA Sans</option><option value="Times New Roman">Times</option></select>
+      <label class="ic" title="🔠 حجم الحروف"><span class="aa"><b>A</b><b>A</b></span><select id="fsSel"><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="24">24</option></select></label>
       <button type="button" class="q tgl" id="boldBtn" aria-pressed="false" title="𝐁 خط عريض"><b style="font-size:13px;font-family:Cambria,serif">B</b></button>
       <button type="button" class="q tgl" id="italBtn" aria-pressed="false" title="𝐼 خط مائل"><i style="font-size:14px;font-family:Cambria,serif;font-weight:600">I</i></button>
     </div>
-    <div class="opt" style="margin-top:6px"><span class="label">التظليل</span>
-      <button type="button" class="q cbtn" data-k="fill" title="🎨 لون المناطق المظللة"><svg viewBox="0 0 20 20" width="15" height="15"><path d="M4 15L10 4l6 11z" fill="currentColor" opacity=".55"/></svg><span class="cbar"></span></button>
-      <span class="label" style="min-width:0">العرض</span>
-      <select id="sizeSel" title="↔️ عرض الشكل عند الإدراج"><option value="5">5 سم</option><option value="6">6 سم</option><option value="8">8 سم</option><option value="10">10 سم</option><option value="12">12 سم</option><option value="15">15 سم</option></select>
+  </div>
+
+  <div id="pv">
+    <div class="ph" id="pvPh">ستظهر هنا معاينة الشكل بعد التحليل</div>
+    <div id="pvScroll"><svg id="fig" hidden xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div class="tools" id="pvTools" hidden>
+      <button type="button" class="ib" id="zoomIn" title="🔍 تكبير مربع الرسم"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.3 12.3L17 17"/><path d="M6 8.5h5M8.5 6v5"/></svg></button>
+      <button type="button" class="ib" id="zoomOut" title="🔍 تصغير مربع الرسم"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.3 12.3L17 17"/><path d="M6 8.5h5"/></svg></button>
+      <button type="button" class="ib" id="zoomFit" title="⤢ ملاءمة الرسم للمربع"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg></button>
+      <button type="button" class="ib" id="clearBtn" title="🗑️ مسح الرسم (يمكن التراجع)"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M8 6V4.5h4V6M6 6l.8 10h6.4L14 6"/></svg></button>
+      <button type="button" class="ib" id="ovBtn" aria-pressed="false" title="👁️ إظهار الصورة الأصلية خلف الشكل"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.3"/></svg></button>
+      <button type="button" class="ib" id="undoBtn" disabled title="↩️ تراجع"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 5L4 8.5 7.5 12"/><path d="M4 8.5h7.5a4.5 4.5 0 0 1 0 9H9"/></svg></button>
     </div>
   </div>
+
 
   <button type="button" class="btn primary wide" id="insert" disabled title="⬇️ رسم الشكل بأشكال قابلة للتعديل"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5v9"/><path d="M6.5 8l3.5 3.5L13.5 8"/><rect x="3" y="12.5" width="14" height="5" rx="1.5"/></svg><span id="insTxt">إدراج</span></button>
   <div id="msg" role="status"></div>
@@ -426,9 +435,10 @@ function primsSVG(pr){ return pr.map(p=>{
 function outSVG(pr,bb){ return `<svg xmlns="http://www.w3.org/2000/svg" width="${f2(bb.w)}pt" height="${f2(bb.h)}pt" viewBox="${f2(bb.x)} ${f2(bb.y)} ${f2(bb.w)} ${f2(bb.h)}">${primsSVG(pr)}</svg>`; }
 
 /* ================= preview with draggable points ================= */
-let OVER=false, UNDO=[], DRAG=null, LAST=null;
+let OVER=false, UNDO=[], DRAG=null, LAST=null, ZOOM=1;
 function draw(){
-  const fig=$('fig'); if(!M||!M.points.length){ fig.setAttribute('hidden',''); $('pvPh').hidden=false; $('pvTools').hidden=true; $('insert').disabled=true; return; }
+  const fig=$('fig'); if(!M||!M.points.length){ fig.setAttribute('hidden',''); $('pvPh').hidden=false; $('pvTools').hidden=!UNDO.length; $('insert').disabled=true; return; }
+  fig.style.width=(ZOOM*100)+'%';
   const {prims,bb}=build(M); LAST={prims,bb};
   fig.removeAttribute('hidden'); $('pvPh').hidden=true; $('pvTools').hidden=false; $('insert').disabled=false;
   const pad=10, vb=[bb.x-pad,bb.y-pad,bb.w+2*pad,bb.h+2*pad];
@@ -457,7 +467,13 @@ $('fig').addEventListener('pointermove',e=>{ if(!DRAG) return; const q=svgPt(e),
   p.x=nx; p.y=ny; p.lx=DRAG.lx+dx; p.ly=DRAG.ly+dy; HX=DRAG.hx; requestAnimationFrame(draw); });
 const endDrag=()=>{ if(!DRAG) return; DRAG=null; $('fig').classList.remove('drag'); draw(); save(); };
 $('fig').addEventListener('pointerup',endDrag); $('fig').addEventListener('pointercancel',endDrag);
-$('undoBtn').onclick=()=>{ if(!UNDO.length) return; M=JSON.parse(UNDO.pop()); $('undoBtn').disabled=!UNDO.length; draw(); save(); };
+$('undoBtn').onclick=()=>{ if(!UNDO.length) return; M=JSON.parse(UNDO.pop()); msg(''); $('undoBtn').disabled=!UNDO.length; draw(); save(); };
+const setZoom=z=>{ const sc=$('pvScroll'), cx=(sc.scrollLeft+sc.clientWidth/2)/sc.scrollWidth, cy=(sc.scrollTop+sc.clientHeight/2)/sc.scrollHeight;
+  ZOOM=Math.max(0.4,Math.min(4,z)); $('fig').style.width=(ZOOM*100)+'%'; sc.scrollLeft=cx*sc.scrollWidth-sc.clientWidth/2; sc.scrollTop=cy*sc.scrollHeight-sc.clientHeight/2; };
+$('zoomIn').onclick=()=>setZoom(ZOOM*1.25); $('zoomOut').onclick=()=>setZoom(ZOOM/1.25);
+$('zoomFit').onclick=()=>{ const sc=$('pvScroll'), vb=$('fig').viewBox.baseVal; ZOOM=1; $('fig').style.width='100%'; if(vb&&vb.width){ const h=sc.clientWidth*vb.height/vb.width; if(h>sc.clientHeight) setZoom(sc.clientHeight/h); } };
+$('pvScroll').addEventListener('wheel',e=>{ if(!(e.ctrlKey||e.metaKey)||!M) return; e.preventDefault(); setZoom(ZOOM*(e.deltaY<0?1.1:1/1.1)); },{passive:false});
+$('clearBtn').onclick=()=>{ if(!M) return; UNDO.push(JSON.stringify(M)); $('undoBtn').disabled=false; M=null; EDIT=null; $('insTxt').textContent='إدراج'; draw(); save(); msg('🗑️ مُسح الرسم. اضغط ↩️ للتراجع.'); };
 $('ovBtn').onclick=()=>{ OVER=!OVER; $('ovBtn').setAttribute('aria-pressed',String(OVER)); draw(); };
 function save(){ try{ sessionStorage.setItem('ushp-model',JSON.stringify(M)); }catch(e){} }
 

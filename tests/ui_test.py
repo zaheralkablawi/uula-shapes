@@ -48,4 +48,4 @@ async def main():
       x=await pg.evaluate('__ooxml[0]||""'); (T/'out-word.xml').write_text(x,encoding='utf8'); res['ooxml_len']=len(x)
       await pg.evaluate("window.__failOoxml=true"); await pg.click('#insert'); await pg.wait_for_timeout(300); res['fallback_msg']=await pg.text_content('#msg'); res['pics']=await pg.evaluate('__pics.length')
     print(json.dumps(res,ensure_ascii=False,indent=1)); print('errors',errs or 'none'); await b.close()
-asyncio.run(main())
+if __name__=='__main__': asyncio.run(main())
