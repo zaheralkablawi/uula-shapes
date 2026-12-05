@@ -502,7 +502,7 @@ function primsSVG(pr){ return pr.map(p=>{
 function outSVG(pr,bb){ return `<svg xmlns="http://www.w3.org/2000/svg" width="${f2(bb.w)}pt" height="${f2(bb.h)}pt" viewBox="${f2(bb.x)} ${f2(bb.y)} ${f2(bb.w)} ${f2(bb.h)}">${primsSVG(pr)}</svg>`; }
 
 /* ================= preview with draggable points ================= */
-let OVER=false, UNDO=[], REDO=[], DRAG=null, LAST=null, ZOOM=1;
+let OVER=false, UNDO=[], REDO=[], DRAG=null, LAST=null, ZOOM=1, AUTOFIT=true;   // AUTOFIT: the drawing always fits the box until the user zooms by hand
 function draw(){
   const fig=$('fig'); if(!M||!M.points.length){ fig.setAttribute('hidden',''); $('askRow').hidden=true; $('pvPh').hidden=false; $('pvTools').hidden=!UNDO.length&&!REDO.length; $('insert').disabled=true; return; }
   fig.style.width=(ZOOM*100)+'%';
@@ -518,7 +518,8 @@ function draw(){
   const P={}; M.points.forEach(p=>P[p.id]=p);
   // handles: the build maps image px -> points; recompute with the same transform
   const hs=handleXY(); const hr=Math.max(5,bb.w/40);
-  fig.innerHTML=`<rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#fff"/>`+bg+primsSVG(prims)+hs.map(h=>`<circle class="hp" data-id="${esc(h.id)}" cx="${f2(h.x)}" cy="${f2(h.y)}" r="${f2(hr)}"><title>✋ اسحب لتعديل موضع النقطة</title></circle>`).join(''); }
+  fig.innerHTML=`<rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#fff"/>`+bg+primsSVG(prims)+hs.map(h=>`<circle class="hp" data-id="${esc(h.id)}" cx="${f2(h.x)}" cy="${f2(h.y)}" r="${f2(hr)}"><title>✋ اسحب لتعديل موضع النقطة</title></circle>`).join('');
+  if(AUTOFIT&&!DRAG) fitZoom(); }
 function handleXY(){ const P={}; M.points.forEach(p=>P[p.id]=p);
   const {x0,y0,x1}=figExt(M);
   const sc=ST.size*PT_PER_CM/Math.max(1,x1-x0); HX={x0,y0,sc}; return M.points.map(p=>({id:p.id,x:(p.x-x0)*sc,y:(p.y-y0)*sc})); }
@@ -541,10 +542,14 @@ $('undoBtn').onclick=undo; $('redoBtn').onclick=redo;
 document.addEventListener('keydown',e=>{ if(!(e.ctrlKey||e.metaKey)||e.altKey) return; if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]')) return;
   const k=e.key.toLowerCase(); if(k==='z'&&!e.shiftKey){ e.preventDefault(); undo(); } else if((k==='z'&&e.shiftKey)||k==='y'){ e.preventDefault(); redo(); } });
 const setZoom=z=>{ const sc=$('pvScroll'), cx=(sc.scrollLeft+sc.clientWidth/2)/sc.scrollWidth, cy=(sc.scrollTop+sc.clientHeight/2)/sc.scrollHeight;
-  ZOOM=Math.max(0.4,Math.min(4,z)); $('fig').style.width=(ZOOM*100)+'%'; sc.scrollLeft=cx*sc.scrollWidth-sc.clientWidth/2; sc.scrollTop=cy*sc.scrollHeight-sc.clientHeight/2; };
-$('zoomIn').onclick=()=>setZoom(ZOOM*1.25); $('zoomOut').onclick=()=>setZoom(ZOOM/1.25);
-$('zoomFit').onclick=()=>{ const sc=$('pvScroll'), vb=$('fig').viewBox.baseVal; ZOOM=1; $('fig').style.width='100%'; if(vb&&vb.width){ const h=sc.clientWidth*vb.height/vb.width; if(h>sc.clientHeight) setZoom(sc.clientHeight/h); } };
-$('pvScroll').addEventListener('wheel',e=>{ if(!(e.ctrlKey||e.metaKey)||!M) return; e.preventDefault(); setZoom(ZOOM*(e.deltaY<0?1.1:1/1.1)); },{passive:false});
+  ZOOM=Math.max(0.1,Math.min(4,z)); $('fig').style.width=(ZOOM*100)+'%'; sc.scrollLeft=cx*sc.scrollWidth-sc.clientWidth/2; sc.scrollTop=cy*sc.scrollHeight-sc.clientHeight/2; };
+$('zoomIn').onclick=()=>{ AUTOFIT=false; setZoom(ZOOM*1.25); }; $('zoomOut').onclick=()=>{ AUTOFIT=false; setZoom(ZOOM/1.25); };
+function fitZoom(){ const sc=$('pvScroll'), fig=$('fig'), vb=fig.viewBox.baseVal; if(!M||!vb||!vb.width||!sc.clientWidth) return;
+  const W=sc.clientWidth, H=sc.clientHeight-2, z=Math.min(1,H>0?H*vb.width/(W*vb.height):1); ZOOM=Math.max(0.1,z); fig.style.width=(ZOOM*100)+'%'; sc.scrollLeft=0; sc.scrollTop=0; }
+$('zoomFit').onclick=()=>{ AUTOFIT=true; fitZoom(); };
+$('pvScroll').addEventListener('wheel',e=>{ if(!(e.ctrlKey||e.metaKey)||!M) return; e.preventDefault(); AUTOFIT=false; setZoom(ZOOM*(e.deltaY<0?1.1:1/1.1)); },{passive:false});
+// the box changes size (pane resized, Toolkit bar): fit again
+try{ new ResizeObserver(()=>{ if(AUTOFIT&&!DRAG) fitZoom(); }).observe($('pvScroll')); }catch(e){ addEventListener('resize',()=>{ if(AUTOFIT&&!DRAG) fitZoom(); }); }
 $('clearBtn').onclick=()=>{ if(!M) return; pushUndo(); M=null; EDIT=null; $('insTxt').textContent='إدراج'; draw(); save(); msg('🗑️ مُسح الرسم. اضغط ↩️ للتراجع.'); };
 $('ovBtn').onclick=()=>{ OVER=!OVER; $('ovBtn').setAttribute('aria-pressed',String(OVER)); draw(); };
 function save(){ try{ sessionStorage.setItem('ushp-model',JSON.stringify(M)); }catch(e){} }
@@ -615,7 +620,7 @@ The teacher asks for this change: «${q}»
 Apply the change (keep everything else as it is, unless the request says otherwise) and reply with the complete corrected description in the same JSON format, all lists included.`; };
     const m=await callAI(im,extra); scaleM(m,1/im.s,1/im.s);
     if(!m.points.length) throw new Error('لم يرجع الذكاء الاصطناعي شكلًا.');
-    pushUndo(); M=cleanup(m); draw(); save(); $('askIn').value='';
+    pushUndo(); M=cleanup(m); AUTOFIT=true; draw(); save(); $('askIn').value='';
     msg('✓ تم التعديل ('+Math.round((Date.now()-t0)/1000)+' ث). ↩️ للتراجع.','good'); }
   catch(e){ console.error(e); msg(e.message||String(e),'bad'); }
   b.disabled=false; b.innerHTML=ASK_ICON; }
@@ -633,7 +638,7 @@ async function analyze(skipSel){
     // back to the original image's pixels
     scaleM(m,1/im.s,1/im.s);
     if(!m.points.length) throw new Error('لم يجد الذكاء الاصطناعي شكلًا هندسيًا في الصورة.');
-    if(M) pushUndo(); M=cleanup(m); EDIT=null; $('insTxt').textContent='إدراج'; draw(); save();
+    if(M) pushUndo(); M=cleanup(m); EDIT=null; AUTOFIT=true; $('insTxt').textContent='إدراج'; draw(); save();
     msg('✓ تم التحليل ('+Math.round((Date.now()-t0)/1000)+' ث). اسحب النقاط للتعديل ثم «إدراج».','good'); }
   catch(e){ console.error(e); msg(e.message||String(e),'bad'); }
   b.disabled=false; $('anTxt').textContent='حلّل المحدد'; }
@@ -833,7 +838,7 @@ $('editItem').onclick=async()=>{
       if(!ss.items.length) throw new Error('حدد الشكل أولًا.'); const s=ss.items[0], t=s.tags.getItemOrNullObject(TAG); t.load('value'); await ctx.sync();
       if(t.isNullObject) throw new Error('هذا الشكل لم يُرسم بهذه الأداة.'); const d=JSON.parse(t.value);
       M=d.m; Object.assign(ST,d.st||{}); ['w','fs','size'].forEach(k=>{ $({w:'wSel',fs:'fsSel',size:'sizeSel'}[k]).value=String(ST[k]); }); syncFont(); paintColors();
-      EDIT={id:s.id,left:s.left,top:s.top}; $('insTxt').textContent='تحديث'; UNDO=[]; REDO=[]; histBtns(); draw(); msg('✏️ عدّل ثم اضغط «تحديث».'); }); }
+      EDIT={id:s.id,left:s.left,top:s.top}; $('insTxt').textContent='تحديث'; UNDO=[]; REDO=[]; histBtns(); AUTOFIT=true; draw(); msg('✏️ عدّل ثم اضغط «تحديث».'); }); }
   catch(e){ msg(e.message||String(e),'bad'); } };
 
 /* ================= start ================= */
