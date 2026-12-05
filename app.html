@@ -497,7 +497,7 @@ function primsSVG(pr){ return pr.map(p=>{
   if(p.t==='ell') return ellPath(p)+` fill="none" stroke="${p.col}" stroke-width="${p.w}"${dash(p.dash,p.w)}/>`;
   if(p.t==='poly') return `<polygon points="${p.pts.map(q=>f2(q[0])+','+f2(q[1])).join(' ')}" fill="${p.fill}"/>`;
   if(p.t==='dot') return `<circle cx="${f2(p.p[0])}" cy="${f2(p.p[1])}" r="${f2(p.r)}" fill="${p.c}"/>`;
-  if(p.t==='txt') return `<text x="${f2(p.p[0])}" y="${f2(p.p[1])}" font-family="${esc(svgFont())}" font-size="${p.fs}"${ST.bold?' font-weight="bold"':''}${ST.italic?' font-style="italic"':''} fill="${p.c}" text-anchor="middle" dominant-baseline="central"${hasAr(p.s)?' direction="rtl"':''}>${esc(p.s)}</text>`;
+  if(p.t==='txt') return `<text x="${f2(p.p[0])}" y="${f2(p.p[1])}" font-family="${esc(hasAr(p.s)&&ST.font==='Cambria Math'?"'UULA Sans', 'Segoe UI', sans-serif":svgFont())}" font-size="${p.fs}"${ST.bold?' font-weight="bold"':''}${ST.italic?' font-style="italic"':''} fill="${p.c}" text-anchor="middle" dominant-baseline="central"${hasAr(p.s)?' direction="rtl"':''}>${esc(p.s)}</text>`;
   return ''; }).join(''); }
 function outSVG(pr,bb){ return `<svg xmlns="http://www.w3.org/2000/svg" width="${f2(bb.w)}pt" height="${f2(bb.h)}pt" viewBox="${f2(bb.x)} ${f2(bb.y)} ${f2(bb.w)} ${f2(bb.h)}">${primsSVG(pr)}</svg>`; }
 
@@ -604,11 +604,17 @@ function prepImage(){ const w0=IMG.w, h0=IMG.h; let s=Math.min(1,1540/Math.max(w
   let url=cv.toDataURL('image/png'), mime='image/png'; if(url.length>3.5e6){ url=cv.toDataURL('image/jpeg',0.92); mime='image/jpeg'; }
   return {b64:url.split(',')[1],mime,w,h,s}; }
 
+// the current drawing as a picture placed in the model's own pixel coordinates (for ✏️ when the original picture is not here)
+function drawingAsImage(){ const {prims,bb}=build(M), {x0,y0,x1}=figExt(M), sc=ST.size*PT_PER_CM/Math.max(1,x1-x0);
+  const px=bb.x/sc+x0, py=bb.y/sc+y0, pw=bb.w/sc, ph=bb.h/sc, W=Math.ceil(px+pw+20), H=Math.ceil(py+ph+20);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="100%" height="100%" fill="#fff"/><svg x="${f2(px)}" y="${f2(py)}" width="${f2(pw)}" height="${f2(ph)}" viewBox="${f2(bb.x)} ${f2(bb.y)} ${f2(bb.w)} ${f2(bb.h)}">${primsSVG(prims)}</svg></svg>`;
+  return new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>{ const cv=document.createElement('canvas'); cv.width=W; cv.height=H; cv.getContext('2d').drawImage(im,0,0);
+    const url=cv.toDataURL('image/png'); const i2=new Image(); i2.onload=()=>{ IMG={url,w:W,h:H,el:i2}; res(); }; i2.onerror=rej; i2.src=url; }; im.onerror=rej; im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); }); }
 // ✏️ an edit in words: the AI gets the picture, the current drawing and the request, and returns the whole corrected drawing
 async function refine(){
   const q=$('askIn').value.trim(); if(!M) return; if(!q){ $('askIn').focus(); return; }
   if(!aiReady()){ openSettings(); return; }
-  if(!IMG){ msg('حلّل صورة الشكل أولًا (✨ أو 📁) ثم اطلب التعديل.','bad'); return; }
+  if(!IMG){ try{ await drawingAsImage(); }catch(e){ msg('حلّل صورة الشكل أولًا (✨ أو 📁) ثم اطلب التعديل.','bad'); return; } }
   const b=$('askBtn'); b.disabled=true; b.innerHTML='<span class="spin"></span>'; msg(''); const t0=Date.now();
   try{ const im=prepImage(), cur=scaleM(JSON.parse(JSON.stringify(M)),im.s,im.s);
     const extra=k=>{ const c=k?scaleM(JSON.parse(JSON.stringify(cur)),1000/im.w,1000/im.h):cur; c.points.forEach(p=>['x','y','lx','ly'].forEach(z=>p[z]=Math.round(p[z]*10)/10));
@@ -628,6 +634,8 @@ const ASK_ICON=$('askBtn').innerHTML;
 $('askBtn').onclick=refine; $('askIn').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); refine(); } });
 
 async function analyze(skipSel){
+  // a drawing this tool made is opened as it is: no AI, no credit
+  if(!skipSel&&HOST){ const o=await ownSelection(); if(o){ openOwn(o); return; } }
   if(!aiReady()){ openSettings(); return; }
   const b=$('analyze'); b.disabled=true;
   // select the picture in the slide, press the button: it is taken from the selection directly
@@ -761,7 +769,7 @@ async function insertPPT(pr,bb,json){
       else if(p.t==='txt'){ const b=txtBox(p);
         const s=shapes.addTextBox(hasAr(p.s)?p.s:'‎'+p.s+'‎',{left:X(b.x),top:Y(b.y),width:b.w,height:b.h}); const tf=s.textFrame;
         tf.wordWrap=false; tf.autoSizeSetting='AutoSizeNone'; tf.leftMargin=0; tf.rightMargin=0; tf.topMargin=0; tf.bottomMargin=0; tf.verticalAlignment='Middle';
-        tf.textRange.font.name=ST.font; tf.textRange.font.size=p.fs; tf.textRange.font.bold=ST.bold; tf.textRange.font.italic=ST.italic; tf.textRange.font.color=p.c; tf.textRange.paragraphFormat.horizontalAlignment='Center';
+        tf.textRange.font.name=hasAr(p.s)&&ST.font==='Cambria Math'?'UULA Sans':ST.font; tf.textRange.font.size=p.fs; tf.textRange.font.bold=ST.bold; tf.textRange.font.italic=ST.italic; tf.textRange.font.color=p.c; tf.textRange.paragraphFormat.horizontalAlignment='Center';
         s.fill.clear(); s.lineFormat.visible=false; made.push(s); } }
     // one trip: create the shapes, read their ids, calibrate the arc/triangle handle units (once per session)
     let tmp=null, pv=null, tv=null;
@@ -831,15 +839,26 @@ $('insert').onclick=async()=>{
   catch(e){ console.error(e); msg('تعذّر الإدراج'+(e&&e.message?' ('+String(e.message).slice(0,90)+')':''),'bad'); }
   $('insert').disabled=false; };
 
-// edit a drawing this tool inserted (PowerPoint): reads the hidden tag back
-$('editItem').onclick=async()=>{
-  if(HOST!=='PowerPoint'){ msg(HOST?'تعديل الشكل المحدد متاح في باوربوينت.':'افتح الأداة داخل باوربوينت.','bad'); return; }
-  try{ await PowerPoint.run(async ctx=>{ const ss=ctx.presentation.getSelectedShapes(); ss.load('items/id,items/left,items/top'); await ctx.sync();
-      if(!ss.items.length) throw new Error('حدد الشكل أولًا.'); const s=ss.items[0], t=s.tags.getItemOrNullObject(TAG); t.load('value'); await ctx.sync();
-      if(t.isNullObject) throw new Error('هذا الشكل لم يُرسم بهذه الأداة.'); const d=JSON.parse(t.value);
-      M=d.m; Object.assign(ST,d.st||{}); ['w','fs','size'].forEach(k=>{ $({w:'wSel',fs:'fsSel',size:'sizeSel'}[k]).value=String(ST[k]); }); syncFont(); paintColors();
-      EDIT={id:s.id,left:s.left,top:s.top}; $('insTxt').textContent='تحديث'; UNDO=[]; REDO=[]; histBtns(); AUTOFIT=true; draw(); msg('✏️ عدّل ثم اضغط «تحديث».'); }); }
-  catch(e){ msg(e.message||String(e),'bad'); } };
+// a drawing this tool inserted, from the selection: {d (saved model + style), edit} or null. No AI: the model is kept inside it
+// (PowerPoint: the shape tag; Word: the drawing's description).
+async function ownSelection(){
+  if(HOST==='PowerPoint'){ let out=null;
+    try{ await PowerPoint.run(async ctx=>{ const ss=ctx.presentation.getSelectedShapes(); ss.load('items/id,items/left,items/top'); await ctx.sync();
+      if(ss.items.length!==1) return; const s=ss.items[0], t=s.tags.getItemOrNullObject(TAG); t.load('value'); await ctx.sync();
+      if(!t.isNullObject&&t.value) out={d:JSON.parse(t.value),edit:{id:s.id,left:s.left,top:s.top}}; }); }catch(e){ console.warn(e); }
+    return out; }
+  if(HOST==='Word'){ let out=null;
+    try{ await Word.run(async ctx=>{ const sel=ctx.document.getSelection(); if(!sel.getOoxml) return; const x=sel.getOoxml(); await ctx.sync();
+      const mm=String(x.value||'').match(/<wp:docPr\b[^>]*\bname="UULA Shapes"[^>]*\bdescr="([^"]*)"/)||String(x.value||'').match(/<wp:docPr\b[^>]*\bdescr="([^"]*)"[^>]*\bname="UULA Shapes"/);
+      if(mm){ const j=mm[1].replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&#xA;/g,'\n').replace(/&amp;/g,'&'); out={d:JSON.parse(j),edit:{word:true}}; } }); }catch(e){ console.warn(e); }
+    return out; }
+  return null; }
+function openOwn(o){ const d=o.d; if(M) pushUndo(); M=d.m; M.ellipses=M.ellipses||[]; Object.assign(ST,d.st||{});
+  ['w','fs','size'].forEach(k=>{ $({w:'wSel',fs:'fsSel',size:'sizeSel'}[k]).value=String(ST[k]); }); syncFont(); paintColors();
+  IMG=null; $('srcImg').hidden=true; EDIT=o.edit; $('insTxt').textContent='تحديث'; AUTOFIT=true; draw(); save();
+  msg('✏️ فُتح الشكل دون ذكاء اصطناعي: غيّر السمك أو اللون… ثم «تحديث».','good'); }
+$('editItem').onclick=async()=>{ if(!HOST){ msg('افتح الأداة داخل باوربوينت أو وورد.','bad'); return; }
+  const o=await ownSelection(); if(o) openOwn(o); else msg('حدد شكلًا رسمته هذه الأداة أولًا.','bad'); };
 
 /* ================= start ================= */
 try{ const s=sessionStorage.getItem('ushp-model'); if(s){ M=JSON.parse(s); } }catch(e){}
