@@ -184,7 +184,8 @@ footer{font-size:10.5px;line-height:1.2}
       <button type="button" class="ib" id="zoomFit" title="⤢ ملاءمة الرسم للمربع"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg></button>
       <button type="button" class="ib" id="clearBtn" title="🗑️ مسح الرسم (يمكن التراجع)"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M8 6V4.5h4V6M6 6l.8 10h6.4L14 6"/></svg></button>
       <button type="button" class="ib" id="ovBtn" aria-pressed="false" title="👁️ إظهار الصورة الأصلية خلف الشكل"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.3"/></svg></button>
-      <button type="button" class="ib" id="undoBtn" disabled title="↩️ تراجع"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 5L4 8.5 7.5 12"/><path d="M4 8.5h7.5a4.5 4.5 0 0 1 0 9H9"/></svg></button>
+      <button type="button" class="ib" id="undoBtn" disabled title="↩️ تراجع (Ctrl+Z)"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 5L4 8.5 7.5 12"/><path d="M4 8.5h7.5a4.5 4.5 0 0 1 0 9H9"/></svg></button>
+      <button type="button" class="ib" id="redoBtn" disabled title="↪️ تقدّم (Ctrl+Y)"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 5L16 8.5 12.5 12"/><path d="M16 8.5H8.5a4.5 4.5 0 0 0 0 9H11"/></svg></button>
     </div>
   </div>
 
@@ -245,14 +246,15 @@ function circ3(p,q,r){ // circle through three points
 const hasAr=s=>/[؀-ۿ]/.test(s);
 
 /* ================= the model (what the AI returns) =================
-  points:[{id,x,y,label,dot,lx,ly}]  segments:[{a,b,dashed,arrow}]  circles:[{center,r,dashed}]
+  points:[{id,x,y,label,dot,lx,ly}]  segments:[{a,b,dashed,arrow}]  circles:[{center,r,dashed}]  ellipses:[{a,b,ry,front,back}]
   arcs:[{x1,y1,xm,ym,x2,y2,dashed}]  polygons:[{pts:[ids],fill}]  angles:[{a,v,b,right,count,text}]
   ticks:[{a,b,count}]  texts:[{text,x,y}]      coordinates: image pixels, y down */
 let M=null, IMG=null;   // IMG: {url, w, h} of the analysed image
-const SCHEMA={type:'object',additionalProperties:false,required:['points','segments','circles','arcs','polygons','angles','ticks','texts'],properties:{
+const SCHEMA={type:'object',additionalProperties:false,required:['points','segments','circles','ellipses','arcs','polygons','angles','ticks','texts'],properties:{
   points:{type:'array',items:{type:'object',additionalProperties:false,required:['id','x','y','label','dot','lx','ly'],properties:{id:{type:'string'},x:{type:'number'},y:{type:'number'},label:{type:'string'},dot:{type:'boolean'},lx:{type:'number'},ly:{type:'number'}}}},
   segments:{type:'array',items:{type:'object',additionalProperties:false,required:['a','b','dashed','arrow'],properties:{a:{type:'string'},b:{type:'string'},dashed:{type:'boolean'},arrow:{type:'string',enum:['none','end','both']}}}},
   circles:{type:'array',items:{type:'object',additionalProperties:false,required:['center','r','dashed'],properties:{center:{type:'string'},r:{type:'number'},dashed:{type:'boolean'}}}},
+  ellipses:{type:'array',items:{type:'object',additionalProperties:false,required:['a','b','ry','front','back'],properties:{a:{type:'string'},b:{type:'string'},ry:{type:'number'},front:{type:'string',enum:['solid','dashed','none']},back:{type:'string',enum:['solid','dashed','none']}}}},
   arcs:{type:'array',items:{type:'object',additionalProperties:false,required:['x1','y1','xm','ym','x2','y2','dashed'],properties:{x1:{type:'number'},y1:{type:'number'},xm:{type:'number'},ym:{type:'number'},x2:{type:'number'},y2:{type:'number'},dashed:{type:'boolean'}}}},
   polygons:{type:'array',items:{type:'object',additionalProperties:false,required:['pts','fill'],properties:{pts:{type:'array',items:{type:'string'}},fill:{type:'string'}}}},
   angles:{type:'array',items:{type:'object',additionalProperties:false,required:['a','v','b','right','count','text'],properties:{a:{type:'string'},v:{type:'string'},b:{type:'string'},right:{type:'boolean'},count:{type:'integer'},text:{type:'string'}}}},
@@ -260,14 +262,15 @@ const SCHEMA={type:'object',additionalProperties:false,required:['points','segme
   texts:{type:'array',items:{type:'object',additionalProperties:false,required:['text','x','y'],properties:{text:{type:'string'},x:{type:'number'},y:{type:'number'}}}}
 }};
 function prompt(w,h,k){
-  const coord=k?`Use coordinates normalized to 0-1000 on both axes: x 0 = left edge, 1000 = right edge; y 0 = top edge, 1000 = bottom edge. Give radii (r) in x-axis units of the same 0-1000 scale.`
-               :`The image is ${w} x ${h} pixels. Use absolute pixel coordinates in this image: x from the left edge, y from the top edge. Give radii (r) in pixels.`;
+  const coord=k?`Use coordinates normalized to 0-1000 on both axes: x 0 = left edge, 1000 = right edge; y 0 = top edge, 1000 = bottom edge. Give radii (r) in x-axis units and ry in y-axis units of the same 0-1000 scale.`
+               :`The image is ${w} x ${h} pixels. Use absolute pixel coordinates in this image: x from the left edge, y from the top edge. Give radii (r) and ry in pixels.`;
   return `You turn an image of a school geometry figure into an exact vector description so it can be redrawn with drawing shapes.
 ${coord}
 Fill these lists (use [] when there is nothing):
 - points: every corner, endpoint, intersection, circle center and labelled point, each with a unique id (P1, P2, ...). label = the exact text written next to the point (Arabic letters such as أ ب جـ د هـ و س ص م ن, or Latin A B C O), or "" if none. dot = true only if a visible dot is drawn there. lx, ly = the center of the label text (when label is "", repeat x, y).
 - segments: every straight line, from point id a to point id b, drawn end to end (do not split it at points that lie on it). dashed = true for dashed or dotted lines. arrow = "end" if there is an arrowhead at b, "both" if at both ends, else "none".
 - circles: full circles: center = point id of the center (add a point for it even if not drawn), r = radius.
+- ellipses: every circle seen at an angle (the bases and tops of cones and cylinders, the base of a hemisphere, an oblique circle): a and b = point ids at the two ends of its long axis (add the points; the slant sides of a cone/cylinder end exactly there), ry = half of its short axis. front = style of the near (lower) half, back = style of the far (upper) half: "solid", "dashed" (hidden edge) or "none". Never describe such a curve as two arcs.
 - arcs: circular arcs that are part of the figure (not angle marks, not full circles): start (x1,y1), a point near the middle of the arc (xm,ym), end (x2,y2).
 - polygons: shaded or filled regions as point ids in order around the region; fill = the hex color of the shading (e.g. "#cfe2ff").
 - angles: angle marks: v = vertex point id, a and b = point ids on the two arms. right = true for a square right-angle mark. count = number of arc strokes (1-3). text = the value or symbol written in the angle (e.g. "60°", "س", "x") or "".
@@ -339,18 +342,20 @@ async function callAI(img){ // img: {b64, mime, w, h}
     out=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content; }
   const m=sanitize(parseJSON(out));
   if(k){ const sx=img.w/1000, sy=img.h/1000; // normalized 0-1000 -> pixels
-    m.points.forEach(q=>{ q.x*=sx; q.y*=sy; q.lx*=sx; q.ly*=sy; }); m.circles.forEach(c=>c.r*=sx);
+    m.points.forEach(q=>{ q.x*=sx; q.y*=sy; q.lx*=sx; q.ly*=sy; }); m.circles.forEach(c=>c.r*=sx); m.ellipses.forEach(e=>e.ry*=sy);
     m.arcs.forEach(a=>{ a.x1*=sx; a.xm*=sx; a.x2*=sx; a.y1*=sy; a.ym*=sy; a.y2*=sy; }); m.texts.forEach(t=>{ t.x*=sx; t.y*=sy; }); }
   return m; }
 
 // keep only what is well formed (models other than Claude do not enforce the schema)
 function sanitize(o){ const A=x=>Array.isArray(x)?x:[], N=x=>typeof x==='number'&&isFinite(x)?x:(isFinite(+x)&&x!==''&&x!=null?+x:null), S=x=>x==null?'':String(x);
-  const m={points:[],segments:[],circles:[],arcs:[],polygons:[],angles:[],ticks:[],texts:[]}, ids=new Set();
+  const m={points:[],segments:[],circles:[],ellipses:[],arcs:[],polygons:[],angles:[],ticks:[],texts:[]}, ids=new Set();
   A(o&&o.points).forEach(p=>{ const x=N(p.x), y=N(p.y); if(x==null||y==null) return; let id=S(p.id)||('P'+(m.points.length+1)); if(ids.has(id)) id+='_'+m.points.length; ids.add(id);
     const lx=N(p.lx), ly=N(p.ly); m.points.push({id,x,y,label:S(p.label).trim(),dot:!!p.dot,lx:lx==null?x:lx,ly:ly==null?y:ly}); });
   const has=id=>ids.has(S(id));
   A(o.segments).forEach(s=>{ if(has(s.a)&&has(s.b)&&S(s.a)!==S(s.b)) m.segments.push({a:S(s.a),b:S(s.b),dashed:!!s.dashed,arrow:['end','both'].includes(s.arrow)?s.arrow:'none'}); });
   A(o.circles).forEach(c=>{ const r=N(c.r); if(has(c.center)&&r>0) m.circles.push({center:S(c.center),r,dashed:!!c.dashed}); });
+  const sty=x=>['solid','dashed','none'].includes(x)?x:'solid';
+  A(o.ellipses).forEach(e=>{ const ry=N(e.ry); if(has(e.a)&&has(e.b)&&S(e.a)!==S(e.b)&&ry>=0) m.ellipses.push({a:S(e.a),b:S(e.b),ry,front:sty(e.front),back:sty(e.back==null?'dashed':e.back)}); });
   A(o.arcs).forEach(a=>{ const v=['x1','y1','xm','ym','x2','y2'].map(k=>N(a[k])); if(v.every(x=>x!=null)) m.arcs.push({x1:v[0],y1:v[1],xm:v[2],ym:v[3],x2:v[4],y2:v[5],dashed:!!a.dashed}); });
   A(o.polygons).forEach(g=>{ const pts=A(g.pts).map(S).filter(has); if(pts.length>=3) m.polygons.push({pts,fill:/^#[0-9a-f]{6}$/i.test(S(g.fill))?S(g.fill):'#d9e6fb'}); });
   A(o.angles).forEach(g=>{ if(has(g.a)&&has(g.v)&&has(g.b)) m.angles.push({a:S(g.a),v:S(g.v),b:S(g.b),right:!!g.right,count:Math.max(1,Math.min(3,Math.round(N(g.count)||1))),text:S(g.text).trim()}); });
@@ -360,6 +365,7 @@ function sanitize(o){ const A=x=>Array.isArray(x)?x:[], N=x=>typeof x==='number'
 
 /* ================= geometric clean-up ================= */
 function cleanup(m){
+  m.ellipses=m.ellipses||[];
   const P={}; m.points.forEach(p=>P[p.id]=p);
   const size=Math.max(1,...m.points.map(p=>p.x),...m.points.map(p=>p.y));
   const mv=(p,x,y)=>{ const dx=x-p.x, dy=y-p.y; p.x=x; p.y=y; p.lx+=dx; p.ly+=dy; };
@@ -368,6 +374,22 @@ function cleanup(m){
     if(len(d)<size*0.04) return;
     if(an<3.5||an>176.5){ const y=(a.y+b.y)/2; mv(a,a.x,y); mv(b,b.x,y); }
     else if(Math.abs(an-90)<3.5){ const x=(a.x+b.x)/2; mv(a,x,a.y); mv(b,x,b.y); } });
+  // 1b) a cone/cylinder base drawn as two arcs with the same ends -> one ellipse (a circle seen at an angle)
+  const near=(x,y,t)=>m.points.find(p=>Math.hypot(p.x-x,p.y-y)<t), tolE=size*0.03;
+  const ptAt=(x,y)=>{ let p=near(x,y,tolE); if(!p){ p={id:'E'+(m.points.length+1),x,y,label:'',dot:false,lx:x,ly:y}; m.points.push(p); P[p.id]=p; } return p; };
+  for(let i=0;i<m.arcs.length;i++) for(let j=i+1;j<m.arcs.length;j++){ const A1=m.arcs[i], A2=m.arcs[j], d=(x1,y1,x2,y2)=>Math.hypot(x1-x2,y1-y2);
+    const ends=Math.min(Math.max(d(A1.x1,A1.y1,A2.x1,A2.y1),d(A1.x2,A1.y2,A2.x2,A2.y2)),Math.max(d(A1.x1,A1.y1,A2.x2,A2.y2),d(A1.x2,A1.y2,A2.x1,A2.y1)));
+    const ch=d(A1.x1,A1.y1,A1.x2,A1.y2); if(ch<size*0.05||ends>Math.max(tolE,ch*0.08)) continue;
+    const pa=[A1.x1,A1.y1], pb=[A1.x2,A1.y2], u=nrm(sub(pb,pa)), n=[-u[1],u[0]], s1=dot(sub([A1.xm,A1.ym],pa),n), s2=dot(sub([A2.xm,A2.ym],pa),n);
+    if(s1*s2>=0) continue;   // both arcs on the same side: not an ellipse
+    const ry=(Math.abs(s1)+Math.abs(s2))/2, down1=A1.ym>A2.ym, fr=down1?A1:A2, bk=down1?A2:A1;
+    const a=ptAt(...pa), b=ptAt(...pb); if(a===b) continue;
+    m.ellipses.push({a:a.id,b:b.id,ry,front:fr.dashed?'dashed':'solid',back:bk.dashed?'dashed':'solid'}); m.arcs.splice(j,1); m.arcs.splice(i,1); i--; break; }
+  // 1c) ellipse axes: nearly horizontal / vertical become exactly so; side lines that end near an axis end go onto it
+  m.ellipses.forEach(e=>{ const a=P[e.a], b=P[e.b], an=Math.abs(Math.atan2(b.y-a.y,b.x-a.x)*DEG)%180;
+    if(an<3.5||an>176.5){ const y=(a.y+b.y)/2; mv(a,a.x,y); mv(b,b.x,y); } else if(Math.abs(an-90)<3.5){ const x=(a.x+b.x)/2; mv(a,x,a.y); mv(b,x,b.y); }
+    const t=Math.max(2,Math.hypot(b.x-a.x,b.y-a.y)*0.06);
+    m.segments.forEach(sg=>[['a',a],['b',b]].forEach(([,q])=>{ ['a','b'].forEach(k=>{ const p=P[sg[k]]; if(p!==q&&p!==a&&p!==b&&Math.hypot(p.x-q.x,p.y-q.y)<t&&!p.label) sg[k]=q.id; }); })); });
   // 2) points that are almost on a circle go onto it
   m.circles.forEach(c=>{ const o=P[c.center]; m.points.forEach(p=>{ if(p===o) return; const d=[p.x-o.x,p.y-o.y], L=len(d); if(L>0&&Math.abs(L-c.r)<c.r*0.05){ const u=nrm(d); mv(p,o.x+u[0]*c.r,o.y+u[1]*c.r); } }); });
   // 3) right-angle marks: make the angle exactly 90° when it is close (move the arm point b around v)
@@ -377,16 +399,28 @@ function cleanup(m){
     if(shared<=1) mv(b,v.x+n[0]*s*lw,v.y+n[1]*s*lw); });
   return m; }
 
+/* ================= ellipses (a circle seen at an angle) ================= */
+// px geometry: centre, half axes, u = long axis, v = towards the front (lower) half; t 0..180 = front, 180..360 = back
+function ellGeo(e,P){ const a=P[e.a], b=P[e.b]; let u=nrm([b.x-a.x,b.y-a.y]), v=[-u[1],u[0]];
+  if(v[1]<-1e-6||(Math.abs(v[1])<=1e-6&&v[0]<0)){ u=mul(u,-1); v=mul(v,-1); }
+  return {c:[(a.x+b.x)/2,(a.y+b.y)/2],rx:Math.hypot(b.x-a.x,b.y-a.y)/2,ry:Math.max(0,e.ry),u,v}; }
+function ellPts(g,a0=0,a1=360){ const out=[], n=Math.max(8,Math.ceil((a1-a0)/3)); for(let i=0;i<=n;i++){ const t=(a0+(a1-a0)*i/n)/DEG, x=g.rx*Math.cos(t), y=g.ry*Math.sin(t);
+  out.push([g.c[0]+x*g.u[0]+y*g.v[0],g.c[1]+x*g.u[1]+y*g.v[1]]); } return out; }
+// the figure box in image pixels (lines, circles, ellipses, arcs; text is added after scaling)
+function figExt(m){ const P={}; m.points.forEach(p=>P[p.id]=p);
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; const ext=(x,y)=>{ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); };
+  m.points.forEach(p=>ext(p.x,p.y)); m.circles.forEach(c=>{ const o=P[c.center]; ext(o.x-c.r,o.y-c.r); ext(o.x+c.r,o.y+c.r); });
+  (m.ellipses||[]).forEach(e=>ellPts(ellGeo(e,P)).forEach(q=>ext(...q)));
+  m.arcs.forEach(a=>{ ext(a.x1,a.y1); ext(a.xm,a.ym); ext(a.x2,a.y2); });
+  return {x0,y0,x1,y1}; }
+
 /* ================= build: model -> drawing primitives in points ================= */
 const ST={ line:LS.get('line','#000000'), text:LS.get('text','#000000'), fill:LS.get('fill','#d9e6fb'), w:+LS.get('w','1.5'), fs:+LS.get('fs','16'), font:LS.get('font','Cambria Math'), digits:LS.get('digits','ar'), bold:LS.get('bold','0')==='1', italic:LS.get('italic','0')==='1', size:+LS.get('size','8') };
 const PT_PER_CM=72/2.54;
 function build(m){
   if(!m||!m.points.length) return {prims:[],bb:{x:0,y:0,w:1,h:1}};
   const P={}; m.points.forEach(p=>P[p.id]=p);
-  // the figure box in image pixels (lines, circles, arcs; text is added after scaling)
-  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; const ext=(x,y)=>{ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); };
-  m.points.forEach(p=>ext(p.x,p.y)); m.circles.forEach(c=>{ const o=P[c.center]; ext(o.x-c.r,o.y-c.r); ext(o.x+c.r,o.y+c.r); });
-  m.arcs.forEach(a=>{ ext(a.x1,a.y1); ext(a.xm,a.ym); ext(a.x2,a.y2); });
+  const {x0,y0,x1}=figExt(m);
   const bw=Math.max(1,x1-x0), sc=ST.size*PT_PER_CM/bw;   // pixels -> points
   const T=(x,y)=>[(x-x0)*sc,(y-y0)*sc], TP=id=>T(P[id].x,P[id].y);
   const c=ST.line, w=ST.w, tc=ST.text, fs=ST.fs, pr=[];
@@ -397,6 +431,10 @@ function build(m){
     const aa=s.arrow==='both'?add(a,mul(u,L)):a, bb=s.arrow!=='none'?sub(b,mul(u,L)):b;
     pr.push({t:'seg',a:aa,b:bb,c,w,dash:s.dashed}); if(s.arrow!=='none') arrow(b,a); if(s.arrow==='both') arrow(a,b); });
   m.circles.forEach(ci=>{ const o=TP(ci.center), r=ci.r*sc; pr.push({t:'arc',c:o,r,a0:0,a1:360,col:c,w,dash:ci.dashed}); });
+  (m.ellipses||[]).forEach(e=>{ const g=ellGeo(e,P), cc=T(...g.c), base={t:'ell',c:cc,rx:g.rx*sc,ry:g.ry*sc,u:g.u,v:g.v,rot:angOf(g.u),col:c,w};
+    if(e.front===e.back){ if(e.front!=='none') pr.push(Object.assign({},base,{a0:0,a1:360,dash:e.front==='dashed'})); return; }
+    if(e.back!=='none') pr.push(Object.assign({},base,{a0:180,a1:360,dash:e.back==='dashed'}));
+    if(e.front!=='none') pr.push(Object.assign({},base,{a0:0,a1:180,dash:e.front==='dashed'})); });
   m.arcs.forEach(a=>{ const p1=T(a.x1,a.y1), pm=T(a.xm,a.ym), p2=T(a.x2,a.y2), cc=circ3(p1,pm,p2);
     if(!cc||cc.r>1e5){ pr.push({t:'seg',a:p1,b:p2,c,w,dash:a.dashed}); return; }
     const s=angOf(sub(p1,cc.c)), e=angOf(sub(p2,cc.c)), mm=angOf(sub(pm,cc.c));
@@ -427,7 +465,7 @@ const digs=t=>ST.digits==='ar'?String(t).replace(/[0-9۰-۹]/g,d=>HD[/[0-9]/.tes
 function txtBox(p){ const w=p.fs*((ST.bold?0.68:0.62)*Math.max(1,[...p.s].length)+0.7), h=p.fs*1.35; return {x:p.p[0]-w/2,y:p.p[1]-h/2,w,h}; }
 function bboxPrims(pr){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; const e=(x,y)=>{ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); };
   pr.forEach(p=>{ if(p.t==='seg'){ e(...p.a); e(...p.b); } else if(p.t==='poly') p.pts.forEach(q=>e(...q));
-    else if(p.t==='arc'){ arcPts(p).forEach(q=>e(...q)); } else if(p.t==='dot'){ e(p.p[0]-p.r,p.p[1]-p.r); e(p.p[0]+p.r,p.p[1]+p.r); }
+    else if(p.t==='arc'){ arcPts(p).forEach(q=>e(...q)); } else if(p.t==='ell'){ ellPts(p,p.a0,p.a1).forEach(q=>e(...q)); } else if(p.t==='dot'){ e(p.p[0]-p.r,p.p[1]-p.r); e(p.p[0]+p.r,p.p[1]+p.r); }
     else if(p.t==='txt'){ const b=txtBox(p); e(b.x,b.y); e(b.x+b.w,b.y+b.h); } });
   if(x0>x1) return {x:0,y:0,w:1,h:1}; const pad=2; return {x:x0-pad,y:y0-pad,w:x1-x0+2*pad,h:y1-y0+2*pad}; }
 function arcPts(p){ const out=[], n=Math.max(4,Math.ceil((p.a1-p.a0)/10)); for(let i=0;i<=n;i++){ const a=(p.a0+(p.a1-p.a0)*i/n)/DEG; out.push([p.c[0]+p.r*Math.cos(a),p.c[1]+p.r*Math.sin(a)]); } return out; }
@@ -440,10 +478,14 @@ function arcPath(p){ const full=p.a1-p.a0>=359.99;
   if(full) return `<circle cx="${f2(p.c[0])}" cy="${f2(p.c[1])}" r="${f2(p.r)}"`;
   const s=[p.c[0]+p.r*Math.cos(p.a0/DEG),p.c[1]+p.r*Math.sin(p.a0/DEG)], e=[p.c[0]+p.r*Math.cos(p.a1/DEG),p.c[1]+p.r*Math.sin(p.a1/DEG)];
   return `<path d="M${f2(s[0])} ${f2(s[1])}A${f2(p.r)} ${f2(p.r)} 0 ${p.a1-p.a0>180?1:0} 1 ${f2(e[0])} ${f2(e[1])}"`; }
+function ellPath(p){ const P=ellPts(p,p.a0,p.a0), Q=ellPts(p,p.a1,p.a1); const s=P[0], e=Q[0], r=f2(p.rot), sw=p.u[0]*p.v[1]-p.u[1]*p.v[0]>0?1:0;
+  if(p.a1-p.a0>=359.99) return `<ellipse cx="${f2(p.c[0])}" cy="${f2(p.c[1])}" rx="${f2(p.rx)}" ry="${f2(Math.max(.01,p.ry))}" transform="rotate(${r} ${f2(p.c[0])} ${f2(p.c[1])})"`;
+  return `<path d="M${f2(s[0])} ${f2(s[1])}A${f2(p.rx)} ${f2(Math.max(.01,p.ry))} ${r} ${p.a1-p.a0>180?1:0} ${sw} ${f2(e[0])} ${f2(e[1])}"`; }
 function primsSVG(pr){ return pr.map(p=>{
   const dash=(d,w)=>d?` stroke-dasharray="${f2(w*3)} ${f2(w*2.2)}"`:'';
   if(p.t==='seg') return `<line x1="${f2(p.a[0])}" y1="${f2(p.a[1])}" x2="${f2(p.b[0])}" y2="${f2(p.b[1])}" stroke="${p.c}" stroke-width="${p.w}" stroke-linecap="round"${dash(p.dash,p.w)}/>`;
   if(p.t==='arc') return arcPath(p)+` fill="none" stroke="${p.col}" stroke-width="${p.w}"${dash(p.dash,p.w)}/>`;
+  if(p.t==='ell') return ellPath(p)+` fill="none" stroke="${p.col}" stroke-width="${p.w}"${dash(p.dash,p.w)}/>`;
   if(p.t==='poly') return `<polygon points="${p.pts.map(q=>f2(q[0])+','+f2(q[1])).join(' ')}" fill="${p.fill}"/>`;
   if(p.t==='dot') return `<circle cx="${f2(p.p[0])}" cy="${f2(p.p[1])}" r="${f2(p.r)}" fill="${p.c}"/>`;
   if(p.t==='txt') return `<text x="${f2(p.p[0])}" y="${f2(p.p[1])}" font-family="${esc(svgFont())}" font-size="${p.fs}"${ST.bold?' font-weight="bold"':''}${ST.italic?' font-style="italic"':''} fill="${p.c}" text-anchor="middle" dominant-baseline="central"${hasAr(p.s)?' direction="rtl"':''}>${esc(p.s)}</text>`;
@@ -451,9 +493,9 @@ function primsSVG(pr){ return pr.map(p=>{
 function outSVG(pr,bb){ return `<svg xmlns="http://www.w3.org/2000/svg" width="${f2(bb.w)}pt" height="${f2(bb.h)}pt" viewBox="${f2(bb.x)} ${f2(bb.y)} ${f2(bb.w)} ${f2(bb.h)}">${primsSVG(pr)}</svg>`; }
 
 /* ================= preview with draggable points ================= */
-let OVER=false, UNDO=[], DRAG=null, LAST=null, ZOOM=1;
+let OVER=false, UNDO=[], REDO=[], DRAG=null, LAST=null, ZOOM=1;
 function draw(){
-  const fig=$('fig'); if(!M||!M.points.length){ fig.setAttribute('hidden',''); $('pvPh').hidden=false; $('pvTools').hidden=!UNDO.length; $('insert').disabled=true; return; }
+  const fig=$('fig'); if(!M||!M.points.length){ fig.setAttribute('hidden',''); $('pvPh').hidden=false; $('pvTools').hidden=!UNDO.length&&!REDO.length; $('insert').disabled=true; return; }
   fig.style.width=(ZOOM*100)+'%';
   const {prims,bb}=build(M); LAST={prims,bb};
   fig.removeAttribute('hidden'); $('pvPh').hidden=true; $('pvTools').hidden=false; $('insert').disabled=false;
@@ -461,8 +503,7 @@ function draw(){
   fig.setAttribute('viewBox',vb.join(' '));
   let bg='';
   if(OVER&&IMG){ // original image in the same coordinates
-    const P={}; M.points.forEach(p=>P[p.id]=p); const xs=M.points.map(p=>p.x).concat(M.circles.flatMap(c=>[P[c.center].x-c.r,P[c.center].x+c.r]),M.arcs.flatMap(a=>[a.x1,a.xm,a.x2]));
-    const x0=Math.min(...xs), x1=Math.max(...xs), ys=M.points.map(p=>p.y).concat(M.circles.flatMap(c=>[P[c.center].y-c.r,P[c.center].y+c.r]),M.arcs.flatMap(a=>[a.y1,a.ym,a.y2])), y0=Math.min(...ys);
+    const {x0,y0,x1}=figExt(M);
     const sc=ST.size*PT_PER_CM/Math.max(1,x1-x0);
     bg=`<image href="${IMG.url}" x="${f2(-x0*sc)}" y="${f2(-y0*sc)}" width="${f2(IMG.w*sc)}" height="${f2(IMG.h*sc)}" opacity=".35" preserveAspectRatio="none"/>`; }
   const P={}; M.points.forEach(p=>P[p.id]=p);
@@ -470,26 +511,32 @@ function draw(){
   const hs=handleXY(); const hr=Math.max(5,bb.w/40);
   fig.innerHTML=`<rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#fff"/>`+bg+primsSVG(prims)+hs.map(h=>`<circle class="hp" data-id="${esc(h.id)}" cx="${f2(h.x)}" cy="${f2(h.y)}" r="${f2(hr)}"><title>✋ اسحب لتعديل موضع النقطة</title></circle>`).join(''); }
 function handleXY(){ const P={}; M.points.forEach(p=>P[p.id]=p);
-  let x0=1e9,y0=1e9,x1=-1e9; const ext=(x,y)=>{ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); };
-  M.points.forEach(p=>ext(p.x,p.y)); M.circles.forEach(c=>{ const o=P[c.center]; ext(o.x-c.r,o.y-c.r); ext(o.x+c.r,o.y+c.r); }); M.arcs.forEach(a=>{ ext(a.x1,a.y1); ext(a.xm,a.ym); ext(a.x2,a.y2); });
+  const {x0,y0,x1}=figExt(M);
   const sc=ST.size*PT_PER_CM/Math.max(1,x1-x0); HX={x0,y0,sc}; return M.points.map(p=>({id:p.id,x:(p.x-x0)*sc,y:(p.y-y0)*sc})); }
 let HX=null;
 function svgPt(e){ const fig=$('fig'), pt=fig.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const r=pt.matrixTransform(fig.getScreenCTM().inverse()); return [r.x,r.y]; }
 $('fig').addEventListener('pointerdown',e=>{ const h=e.target.closest('.hp'); if(!h) return; e.preventDefault();
-  const p=M.points.find(q=>q.id===h.dataset.id); if(!p) return; UNDO.push(JSON.stringify(M)); if(UNDO.length>40) UNDO.shift(); $('undoBtn').disabled=false;
+  const p=M.points.find(q=>q.id===h.dataset.id); if(!p) return; pushUndo();
   DRAG={p,start:svgPt(e),x:p.x,y:p.y,lx:p.lx,ly:p.ly,hx:HX}; $('fig').classList.add('drag'); $('fig').setPointerCapture(e.pointerId); });
 $('fig').addEventListener('pointermove',e=>{ if(!DRAG) return; const q=svgPt(e), dx=(q[0]-DRAG.start[0])/DRAG.hx.sc, dy=(q[1]-DRAG.start[1])/DRAG.hx.sc, p=DRAG.p;
   const nx=DRAG.x+dx, ny=DRAG.y+dy; // a circle centre drags its circle; points on it are not moved
   p.x=nx; p.y=ny; p.lx=DRAG.lx+dx; p.ly=DRAG.ly+dy; HX=DRAG.hx; requestAnimationFrame(draw); });
 const endDrag=()=>{ if(!DRAG) return; DRAG=null; $('fig').classList.remove('drag'); draw(); save(); };
 $('fig').addEventListener('pointerup',endDrag); $('fig').addEventListener('pointercancel',endDrag);
-$('undoBtn').onclick=()=>{ if(!UNDO.length) return; M=JSON.parse(UNDO.pop()); msg(''); $('undoBtn').disabled=!UNDO.length; draw(); save(); };
+function histBtns(){ $('undoBtn').disabled=!UNDO.length; $('redoBtn').disabled=!REDO.length; }
+function pushUndo(){ UNDO.push(JSON.stringify(M)); if(UNDO.length>60) UNDO.shift(); REDO=[]; histBtns(); }
+function undo(){ if(!UNDO.length) return; REDO.push(JSON.stringify(M)); M=JSON.parse(UNDO.pop()); if(!M) EDIT=null; msg(''); histBtns(); draw(); save(); }
+function redo(){ if(!REDO.length) return; UNDO.push(JSON.stringify(M)); M=JSON.parse(REDO.pop()); msg(''); histBtns(); draw(); save(); }
+$('undoBtn').onclick=undo; $('redoBtn').onclick=redo;
+// Ctrl/Cmd+Z = undo, Ctrl/Cmd+Shift+Z or Ctrl+Y = redo (not while typing in a field)
+document.addEventListener('keydown',e=>{ if(!(e.ctrlKey||e.metaKey)||e.altKey) return; if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]')) return;
+  const k=e.key.toLowerCase(); if(k==='z'&&!e.shiftKey){ e.preventDefault(); undo(); } else if((k==='z'&&e.shiftKey)||k==='y'){ e.preventDefault(); redo(); } });
 const setZoom=z=>{ const sc=$('pvScroll'), cx=(sc.scrollLeft+sc.clientWidth/2)/sc.scrollWidth, cy=(sc.scrollTop+sc.clientHeight/2)/sc.scrollHeight;
   ZOOM=Math.max(0.4,Math.min(4,z)); $('fig').style.width=(ZOOM*100)+'%'; sc.scrollLeft=cx*sc.scrollWidth-sc.clientWidth/2; sc.scrollTop=cy*sc.scrollHeight-sc.clientHeight/2; };
 $('zoomIn').onclick=()=>setZoom(ZOOM*1.25); $('zoomOut').onclick=()=>setZoom(ZOOM/1.25);
 $('zoomFit').onclick=()=>{ const sc=$('pvScroll'), vb=$('fig').viewBox.baseVal; ZOOM=1; $('fig').style.width='100%'; if(vb&&vb.width){ const h=sc.clientWidth*vb.height/vb.width; if(h>sc.clientHeight) setZoom(sc.clientHeight/h); } };
 $('pvScroll').addEventListener('wheel',e=>{ if(!(e.ctrlKey||e.metaKey)||!M) return; e.preventDefault(); setZoom(ZOOM*(e.deltaY<0?1.1:1/1.1)); },{passive:false});
-$('clearBtn').onclick=()=>{ if(!M) return; UNDO.push(JSON.stringify(M)); $('undoBtn').disabled=false; M=null; EDIT=null; $('insTxt').textContent='إدراج'; draw(); save(); msg('🗑️ مُسح الرسم. اضغط ↩️ للتراجع.'); };
+$('clearBtn').onclick=()=>{ if(!M) return; pushUndo(); M=null; EDIT=null; $('insTxt').textContent='إدراج'; draw(); save(); msg('🗑️ مُسح الرسم. اضغط ↩️ للتراجع.'); };
 $('ovBtn').onclick=()=>{ OVER=!OVER; $('ovBtn').setAttribute('aria-pressed',String(OVER)); draw(); };
 function save(){ try{ sessionStorage.setItem('ushp-model',JSON.stringify(M)); }catch(e){} }
 
@@ -552,9 +599,9 @@ async function analyze(skipSel){
   const t0=Date.now();
   try{ const im=prepImage(); let m=await callAI(im);
     // back to the original image's pixels
-    const k=1/im.s; m.points.forEach(p=>{ p.x*=k; p.y*=k; p.lx*=k; p.ly*=k; }); m.circles.forEach(c=>c.r*=k); m.arcs.forEach(a=>{ ['x1','y1','xm','ym','x2','y2'].forEach(q=>a[q]*=k); }); m.texts.forEach(t=>{ t.x*=k; t.y*=k; });
+    const k=1/im.s; m.points.forEach(p=>{ p.x*=k; p.y*=k; p.lx*=k; p.ly*=k; }); m.circles.forEach(c=>c.r*=k); m.ellipses.forEach(e=>e.ry*=k); m.arcs.forEach(a=>{ ['x1','y1','xm','ym','x2','y2'].forEach(q=>a[q]*=k); }); m.texts.forEach(t=>{ t.x*=k; t.y*=k; });
     if(!m.points.length) throw new Error('لم يجد الذكاء الاصطناعي شكلًا هندسيًا في الصورة.');
-    M=cleanup(m); UNDO=[]; $('undoBtn').disabled=true; EDIT=null; $('insTxt').textContent='إدراج'; draw(); save();
+    if(M) pushUndo(); M=cleanup(m); EDIT=null; $('insTxt').textContent='إدراج'; draw(); save();
     msg('✓ تم التحليل ('+Math.round((Date.now()-t0)/1000)+' ث). اسحب النقاط للتعديل ثم «إدراج».','good'); }
   catch(e){ console.error(e); msg(e.message||String(e),'bad'); }
   b.disabled=false; $('anTxt').textContent='حلّل المحدد'; }
@@ -670,6 +717,8 @@ async function insertPPT(pr,bb,json){
         line(s,p.c,p.w,p.dash); made.push(s); }
       else if(p.t==='arc'){ const full=p.a1-p.a0>=359.99, box={left:X(p.c[0]-p.r),top:Y(p.c[1]-p.r),width:2*p.r,height:2*p.r};
         const s=shapes.addGeometricShape(full?'Ellipse':'Arc',box); s.fill.clear(); line(s,p.col,p.w,p.dash); made.push(s); if(!full) arcs.push({s,a0:p.a0,a1:p.a1}); }
+      else if(p.t==='ell'){ const full=p.a1-p.a0>=359.99, ry=Math.max(.01,p.ry), box={left:X(p.c[0]-p.rx),top:Y(p.c[1]-ry),width:2*p.rx,height:2*ry};
+        const s=shapes.addGeometricShape(full?'Ellipse':'Arc',box); if(Math.abs(normA(p.rot+0.5)-0.5)>0.01) s.rotation=normA(p.rot); s.fill.clear(); line(s,p.col,p.w,p.dash); made.push(s); if(!full) arcs.push({s,a0:p.a0,a1:p.a1}); }
       else if(p.t==='poly'){ for(let i=1;i<p.pts.length-1;i++) tri(p.pts[0],p.pts[i],p.pts[i+1],p.fill); }
       else if(p.t==='dot'){ const s=shapes.addGeometricShape('Ellipse',{left:X(p.p[0]-p.r),top:Y(p.p[1]-p.r),width:2*p.r,height:2*p.r}); s.fill.setSolidColor(p.c); s.lineFormat.visible=false; made.push(s); }
       else if(p.t==='txt'){ const b=txtBox(p);
@@ -710,6 +759,9 @@ function wordXML(pr,bb,json){
       if(p.a1-p.a0>=359.99) sh.push(sp(x,y,d,d,'<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>',noFill,ln(p.col,p.w,p.dash)));
       else { const s=[p.r+p.r*Math.cos(p.a0/DEG),p.r+p.r*Math.sin(p.a0/DEG)];
         sh.push(sp(x,y,d,d,cust(d,d,{p:`<a:moveTo><a:pt x="${E(s[0])}" y="${E(s[1])}"/></a:moveTo><a:arcTo wR="${E(p.r)}" hR="${E(p.r)}" stAng="${Math.round(normA(p.a0)*60000)}" swAng="${Math.round((p.a1-p.a0)*60000)}"/>`}),noFill,ln(p.col,p.w,p.dash))); } }
+    else if(p.t==='ell'){ const q=ellPts(p,p.a0,p.a1), xs=q.map(z=>z[0]), ys=q.map(z=>z[1]), x=Math.min(...xs), y=Math.min(...ys), w=Math.max(...xs)-x, h=Math.max(...ys)-y;
+      if(p.a1-p.a0>=359.99&&Math.abs(normA(p.rot+0.5)-0.5)<0.01) sh.push(sp(p.c[0]-p.rx,p.c[1]-p.ry,2*p.rx,2*p.ry,'<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>',noFill,ln(p.col,p.w,p.dash)));
+      else { const P=z=>`<a:pt x="${E(z[0]-x)}" y="${E(z[1]-y)}"/>`; sh.push(sp(x,y,w,h,cust(w,h,{p:`<a:moveTo>${P(q[0])}</a:moveTo>`+q.slice(1).map(z=>`<a:lnTo>${P(z)}</a:lnTo>`).join('')}),noFill,ln(p.col,p.w,p.dash))); } }
     else if(p.t==='poly'){ const xs=p.pts.map(q=>q[0]), ys=p.pts.map(q=>q[1]), x=Math.min(...xs), y=Math.min(...ys), w=Math.max(...xs)-x, h=Math.max(...ys)-y;
       const P=q=>`<a:pt x="${E(q[0]-x)}" y="${E(q[1]-y)}"/>`; sh.push(sp(x,y,w,h,cust(w,h,{fill:1,p:`<a:moveTo>${P(p.pts[0])}</a:moveTo>`+p.pts.slice(1).map(q=>`<a:lnTo>${P(q)}</a:lnTo>`).join('')+'<a:close/>'}),sol(p.fill),noLn)); }
     else if(p.t==='dot') sh.push(sp(p.p[0]-p.r,p.p[1]-p.r,2*p.r,2*p.r,'<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>',sol(p.c),noLn));
@@ -749,7 +801,7 @@ $('editItem').onclick=async()=>{
       if(!ss.items.length) throw new Error('حدد الشكل أولًا.'); const s=ss.items[0], t=s.tags.getItemOrNullObject(TAG); t.load('value'); await ctx.sync();
       if(t.isNullObject) throw new Error('هذا الشكل لم يُرسم بهذه الأداة.'); const d=JSON.parse(t.value);
       M=d.m; Object.assign(ST,d.st||{}); ['w','fs','size'].forEach(k=>{ $({w:'wSel',fs:'fsSel',size:'sizeSel'}[k]).value=String(ST[k]); }); syncFont(); paintColors();
-      EDIT={id:s.id,left:s.left,top:s.top}; $('insTxt').textContent='تحديث'; UNDO=[]; draw(); msg('✏️ عدّل ثم اضغط «تحديث».'); }); }
+      EDIT={id:s.id,left:s.left,top:s.top}; $('insTxt').textContent='تحديث'; UNDO=[]; REDO=[]; histBtns(); draw(); msg('✏️ عدّل ثم اضغط «تحديث».'); }); }
   catch(e){ msg(e.message||String(e),'bad'); } };
 
 /* ================= start ================= */
