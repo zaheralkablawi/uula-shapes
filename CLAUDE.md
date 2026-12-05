@@ -48,6 +48,8 @@ git add -A && git commit -m "…" && git pull --rebase && git push
    يفتح وصفه المحفوظ (`ownSelection()`: باوربوينت الوسم، وورد `descr` في `wp:docPr` عبر `getOoxml`)، فيُغيَّر السمك/اللون… ثم «تحديث». و✏️ بلا الصورة الأصلية يرسل صورة الرسم الحالي (`drawingAsImage()`). بدون PowerPointApi 1.10: صورة SVG.
    وورد: `insertOoxml` بمجموعة أشكال (wpg/wps، custGeom)، وإن فشل: صورة SVG.
 
+- **ربط مع UULA Arabic Math** (طلب زاهر: أداتان منفصلتان مربوطتان): زر 📐 في Arabic Math يكتب `localStorage['ushp-go']=الوقت` ثم يفتح هذه الأداة (`../shapes/app.html` داخل Toolkit، وإلا `taskpane.html`)؛ وهنا عند `Office.onReady` إذا كان المفتاح حديثًا (أقل من 60 ث) يُحذف ويبدأ `analyze(false)` مباشرة على الشكل المحدد.
+
 ## الذكاء الاصطناعي (كل مستخدم بذكائه ومفتاحه)
 - الخدمات: Claude (`claude-opus-5-5` افتراضيًا، structured outputs + `anthropic-dangerous-direct-browser-access`)،
   Gemini (`gemini-flash-latest`، مفتاح مجاني من AI Studio)، OpenAI (Responses API)، وعلى الجهاز (Ollama/LM Studio، واجهة OpenAI).

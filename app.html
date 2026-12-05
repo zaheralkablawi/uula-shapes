@@ -863,7 +863,9 @@ $('editItem').onclick=async()=>{ if(!HOST){ msg('افتح الأداة داخل 
 /* ================= start ================= */
 try{ const s=sessionStorage.getItem('ushp-model'); if(s){ M=JSON.parse(s); } }catch(e){}
 badge(); draw();
-try{ if(window.Office&&Office.onReady) Office.onReady(info=>{ HOST=info&&info.host?(info.host==='PowerPoint'||info.host===Office.HostType.PowerPoint?'PowerPoint':info.host==='Word'||info.host===Office.HostType.Word?'Word':null):null; }); }catch(e){}
+try{ if(window.Office&&Office.onReady) Office.onReady(info=>{ HOST=info&&info.host?(info.host==='PowerPoint'||info.host===Office.HostType.PowerPoint?'PowerPoint':info.host==='Word'||info.host===Office.HostType.Word?'Word':null):null;
+  // sent here by 📐 in UULA Arabic Math (same site): analyze the selected shape at once
+  try{ const g=+localStorage.getItem('ushp-go')||0; if(g){ localStorage.removeItem('ushp-go'); if(HOST&&Date.now()-g<60000) setTimeout(()=>analyze(false),300); } }catch(e){} }); }catch(e){}
 window.__ushp={get M(){ return M; }, set M(v){ M=v; draw(); }, ST, sanitize, cleanup, build, outSVG, wordXML, prompt, SCHEMA, callAI, setImage, prepImage, draw};
 </script>
 </body>
