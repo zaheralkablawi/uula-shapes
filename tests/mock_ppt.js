@@ -10,3 +10,4 @@ window.Office={onReady(f){setTimeout(()=>f({host:'PowerPoint'}),10)},context:{re
 window.PowerPoint={run:async f=>{ const shapes={addLine:(t,o)=>mkShape('Line',o),addGeometricShape:(t,o)=>mkShape(t,o),addTextBox:(txt,o)=>{const s=mkShape('Text',o);s.text=txt;return s},
    addGroup:(ids)=>{const g=mkShape('Group',{});g.ids=ids;return g},getItemOrNullObject:()=>({isNullObject:true}),load(){},get items(){return __shapes.filter(s=>!s.deleted)}};
   const ctx={presentation:{getSelectedSlides:()=>({getItemAt:()=>({shapes})}),getSelectedShapes:()=>({items:[],load(){}}),pageSetup:{slideWidth:720,slideHeight:540,load(){}}},sync:async()=>{ __syncs++; if(window.__lat) await new Promise(r=>setTimeout(r,__lat)); }}; await f(ctx); }};
+window.Office.context.document={getSelectedDataAsync(t,o,cb){ cb(window.__selImg?{status:'succeeded',value:window.__selImg}:{status:'failed',error:{message:'no'}}); }};
