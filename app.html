@@ -169,10 +169,11 @@ footer{font-size:10.5px;line-height:1.2}
     </div>
     <div class="opt">
       <button type="button" class="q cbtn" data-k="text" title="🎨 لون الحروف والكتابة"><b style="font-size:13px">أ</b><span class="cbar"></span></button>
-      <select id="fontSel" dir="ltr" title="🔤 نوع الخط" style="flex:1.5"><option value="Cambria Math">Cambria</option><option value="UULA Sans">UULA Sans</option><option value="Times New Roman">Times</option></select>
+      <select id="fontSel" dir="ltr" title="🔤 نوع الخط" style="flex:1.2"><option value="Cambria Math">Cambria</option><option value="UULA Sans">UULA Sans</option><option value="Times New Roman">Times</option></select>
       <label class="ic" title="🔠 حجم الحروف"><span class="aa"><b>A</b><b>A</b></span><select id="fsSel"><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="24">24</option></select></label>
       <button type="button" class="q tgl" id="boldBtn" aria-pressed="false" title="𝐁 خط عريض"><b style="font-size:13px;font-family:Cambria,serif">B</b></button>
       <button type="button" class="q tgl" id="italBtn" aria-pressed="false" title="𝐼 خط مائل"><i style="font-size:14px;font-family:Cambria,serif;font-weight:600">I</i></button>
+      <button type="button" class="q tgl" id="digBtn" title="🔢 الأرقام: هندية ١٢٣ أو إنجليزية 123" style="width:auto;padding:0 5px;font-size:12px;font-weight:600"></button>
     </div>
   </div>
 
@@ -379,7 +380,7 @@ function cleanup(m){
   return m; }
 
 /* ================= build: model -> drawing primitives in points ================= */
-const ST={ line:LS.get('line','#000000'), text:LS.get('text','#000000'), fill:LS.get('fill','#d9e6fb'), w:+LS.get('w','1.5'), fs:+LS.get('fs','16'), font:LS.get('font','Cambria Math'), bold:LS.get('bold','0')==='1', italic:LS.get('italic','0')==='1', size:+LS.get('size','8') };
+const ST={ line:LS.get('line','#000000'), text:LS.get('text','#000000'), fill:LS.get('fill','#d9e6fb'), w:+LS.get('w','1.5'), fs:+LS.get('fs','16'), font:LS.get('font','Cambria Math'), digits:LS.get('digits','ar'), bold:LS.get('bold','0')==='1', italic:LS.get('italic','0')==='1', size:+LS.get('size','8') };
 const PT_PER_CM=72/2.54;
 function build(m){
   if(!m||!m.points.length) return {prims:[],bb:{x:0,y:0,w:1,h:1}};
@@ -420,7 +421,11 @@ function build(m){
     const want=fs*0.75; if(len(d)<1e-6) d=[0,-1]; if(len(d)<want||len(d)>want*2.2) l=add(q,mul(nrm(d),want));
     pr.push({t:'txt',p:l,s:p.label,c:tc,fs}); });
   m.texts.forEach(t=>pr.push({t:'txt',p:T(t.x,t.y),s:t.text,c:tc,fs:fs*0.85}));
+  pr.forEach(p=>{ if(p.t==='txt') p.s=digs(p.s); });
   return {prims:pr,bb:bboxPrims(pr)}; }
+const HD='٠١٢٣٤٥٦٧٨٩', PD='۰۱۲۳۴۵۶۷۸۹';
+const digs=t=>ST.digits==='ar'?String(t).replace(/[0-9۰-۹]/g,d=>HD[/[0-9]/.test(d)?+d:PD.indexOf(d)]).replace(/(\d|[٠-٩])\.(?=[٠-٩])/g,'$1٫')
+                           :String(t).replace(/[٠-٩۰-۹]/g,d=>String(HD.indexOf(d)>=0?HD.indexOf(d):PD.indexOf(d))).replace(/([0-9])٫(?=[0-9])/g,'$1.');
 function txtBox(p){ const w=p.fs*((ST.bold?0.68:0.62)*Math.max(1,[...p.s].length)+0.7), h=p.fs*1.35; return {x:p.p[0]-w/2,y:p.p[1]-h/2,w,h}; }
 function bboxPrims(pr){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; const e=(x,y)=>{ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); };
   pr.forEach(p=>{ if(p.t==='seg'){ e(...p.a); e(...p.b); } else if(p.t==='poly') p.pts.forEach(q=>e(...q));
@@ -585,9 +590,10 @@ document.addEventListener('click',()=>{ $('pal').hidden=true; });
 ST._aiFill=LS.get('fill',null)==null?ST.fill:null;
 [['wSel','w'],['fsSel','fs'],['sizeSel','size']].forEach(([id,k])=>{ const s=$(id); s.value=String(ST[k]); if(s.value!==String(ST[k])){ s.value=s.options[1].value; ST[k]=+s.value; }
   s.onchange=()=>{ ST[k]=+s.value; LS.set(k,s.value); draw(); }; });
-function syncFont(){ $('fontSel').value=ST.font; $('boldBtn').setAttribute('aria-pressed',String(ST.bold)); $('italBtn').setAttribute('aria-pressed',String(ST.italic)); }
+function syncFont(){ $('digBtn').textContent=ST.digits==='ar'?'١٢٣':'123'; $('fontSel').value=ST.font; $('boldBtn').setAttribute('aria-pressed',String(ST.bold)); $('italBtn').setAttribute('aria-pressed',String(ST.italic)); }
 $('fontSel').onchange=()=>{ ST.font=$('fontSel').value; LS.set('font',ST.font); draw(); };
 $('boldBtn').onclick=()=>{ ST.bold=!ST.bold; LS.set('bold',ST.bold?'1':'0'); syncFont(); draw(); };
+$('digBtn').onclick=()=>{ ST.digits=ST.digits==='ar'?'en':'ar'; LS.set('digits',ST.digits); syncFont(); draw(); };
 $('italBtn').onclick=()=>{ ST.italic=!ST.italic; LS.set('italic',ST.italic?'1':'0'); syncFont(); draw(); };
 syncFont(); paintColors();
 
@@ -728,7 +734,7 @@ async function insertWord(pr,bb,svg,json){
 
 $('insert').onclick=async()=>{
   if(!M) return; if(!HOST){ msg('افتح الأداة داخل باوربوينت أو وورد للإدراج.','bad'); return; }
-  const {prims,bb}=build(M), svg=outSVG(prims,bb), json=JSON.stringify({v:1,m:M,st:{line:ST.line,text:ST.text,fill:ST.fill,w:ST.w,fs:ST.fs,size:ST.size,font:ST.font,bold:ST.bold,italic:ST.italic}});
+  const {prims,bb}=build(M), svg=outSVG(prims,bb), json=JSON.stringify({v:1,m:M,st:{line:ST.line,text:ST.text,fill:ST.fill,w:ST.w,fs:ST.fs,size:ST.size,font:ST.font,bold:ST.bold,italic:ST.italic,digits:ST.digits}});
   $('insert').disabled=true; msg('جارٍ الرسم…');
   try{ let note='';
     if(HOST==='PowerPoint'){ if(canNative()){ try{ await insertPPT(prims,bb,json); } catch(err){ console.error(err); if(GROUP_MADE) throw err; await insertPicPPT(svg,json); note='أُدرج كصورة لأن نسخة باوربوينت لا تدعم الأشكال من الإضافات.'; } }
