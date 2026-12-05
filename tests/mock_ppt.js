@@ -11,3 +11,10 @@ window.PowerPoint={run:async f=>{ const shapes={addLine:(t,o)=>mkShape('Line',o)
    addGroup:(ids)=>{const g=mkShape('Group',{});g.ids=ids;return g},getItemOrNullObject:()=>({isNullObject:true}),load(){},get items(){return __shapes.filter(s=>!s.deleted)}};
   const ctx={presentation:{getSelectedSlides:()=>({getItemAt:()=>({shapes})}),getSelectedShapes:()=>({items:[],load(){}}),pageSetup:{slideWidth:720,slideHeight:540,load(){}}},sync:async()=>{ __syncs++; if(window.__lat) await new Promise(r=>setTimeout(r,__lat)); }}; await f(ctx); }};
 window.Office.context.document={getSelectedDataAsync(t,o,cb){ cb(window.__selImg?{status:'succeeded',value:window.__selImg}:{status:'failed',error:{message:'no'}}); }};
+// selection mocks: window.__selShapes=[{left,top,width,height}], window.__shapeImg / window.__slideImg (base64 PNG)
+window.__imgCalls=[];
+(function(){ const run=PowerPoint.run; PowerPoint.run=async f=>run(async ctx=>{
+  const P=ctx.presentation, gs=P.getSelectedSlides;
+  P.getSelectedShapes=()=>({items:(window.__selShapes||[]).map(o=>Object.assign({getImageAsBase64(opt){ __imgCalls.push(['shape',opt]); return {get value(){ return window.__shapeImg||null }}; }},o)),load(){}});
+  P.getSelectedSlides=()=>{ const r=gs(); const it=r.getItemAt(); return {getItemAt:()=>Object.assign(it,{getImageAsBase64(opt){ __imgCalls.push(['slide',opt]); return {get value(){ return window.__slideImg||null }}; }})}; };
+  await f(ctx); }); })();

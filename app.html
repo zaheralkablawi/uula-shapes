@@ -139,7 +139,7 @@ footer{text-align:center;font-size:11.5px;color:var(--muted);direction:ltr}
       <span class="hint">حدد صورة الشكل في الشريحة ثم اضغط «حلّل»، أو الصقها هنا</span>
     </div>
     <div class="row">
-      <button type="button" class="btn" id="fromSel" title="📌 أخذ الصورة المحددة في الشريحة أو المستند"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h3M13 4h3v3M16 13v3h-3M7 16H4v-3"/><rect x="7" y="7" width="6" height="6" rx="1"/></svg>المحددة</button>
+      <button type="button" class="btn" id="fromSel" title="📌 تحليل المحدد في الشريحة مباشرة (صورة أو مجموعة صور ونصوص)"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h3M13 4h3v3M16 13v3h-3M7 16H4v-3"/><rect x="7" y="7" width="6" height="6" rx="1"/></svg>المحددة</button>
       <button type="button" class="btn" id="fromFile" title="📁 اختيار صورة من الجهاز"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H8l1.5 2h6A1.5 1.5 0 0 1 17 8.5v6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5z"/></svg>ملف</button>
     </div>
   </div>
@@ -490,12 +490,34 @@ document.addEventListener('paste',e=>{ if(e.target.closest&&e.target.closest('in
 $('clearImg').onclick=e=>{ e.stopPropagation(); IMG=null; $('srcImg').hidden=true; $('srcImg').removeAttribute('src'); $('dropHint').hidden=false; $('clearImg').hidden=true; };
 let HOST=null;
 // the picture selected in the slide/document, or null (no message)
-function selectedImage(){ return new Promise(res=>{ if(!HOST) return res(null); try{ Office.context.document.getSelectedDataAsync(Office.CoercionType.Image,{},r=>res(r.status==='succeeded'&&r.value?r.value:null)); }catch(e){ res(null); } }); }
+const isSet=(n,v)=>{ try{ return Office.context.requirements.isSetSupported(n,v); }catch(e){ return false; } };
+function selDataImage(){ return new Promise(res=>{ try{ Office.context.document.getSelectedDataAsync(Office.CoercionType.Image,{},r=>res(r.status==='succeeded'&&r.value?r.value:null)); }catch(e){ res(null); } }); }
+function cropB64(b64,box){ return new Promise(res=>{ const im=new Image(); im.onload=()=>{ const W=im.naturalWidth, H=im.naturalHeight;
+    const x=Math.max(0,Math.floor(box.x*W)), y=Math.max(0,Math.floor(box.y*H)), w=Math.min(W-x,Math.ceil(box.w*W)), h=Math.min(H-y,Math.ceil(box.h*H));
+    if(w<4||h<4) return res(null); const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.drawImage(im,x,y,w,h,0,0,w,h); res(cv.toDataURL('image/png').split(',')[1]); };
+    im.onerror=()=>res(null); im.src='data:image/png;base64,'+b64; }); }
+// the selection as a picture (base64 PNG), or null. PowerPoint: one shape or group → its own image (1.10);
+// several shapes → the slide image cropped to them (1.8); else the plain selected picture. Word: the selected picture.
+async function selectedImage(){
+  if(!HOST) return null;
+  if(HOST==='PowerPoint'){
+    try{ let out=null;
+      await PowerPoint.run(async ctx=>{ const ss=ctx.presentation.getSelectedShapes(); ss.load('items/id,items/left,items/top,items/width,items/height'); await ctx.sync();
+        if(!ss.items.length) return;
+        if(ss.items.length===1&&isSet('PowerPointApi','1.10')){ try{ const s=ss.items[0], k=Math.min(4,Math.max(1,1400/Math.max(s.width,s.height,1)));
+            const r=s.getImageAsBase64({format:'Png',width:Math.round(s.width*k)}); await ctx.sync(); if(r.value){ out=r.value; return; } }catch(e){ console.warn(e); } }
+        if(isSet('PowerPointApi','1.8')){ let W=960,H=540; try{ const ps=ctx.presentation.pageSetup; ps.load('slideWidth,slideHeight'); await ctx.sync(); if(ps.slideWidth){ W=ps.slideWidth; H=ps.slideHeight; } }catch(e){}
+          let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; ss.items.forEach(s=>{ x0=Math.min(x0,s.left); y0=Math.min(y0,s.top); x1=Math.max(x1,s.left+s.width); y1=Math.max(y1,s.top+s.height); });
+          const pad=4; x0-=pad; y0-=pad; x1+=pad; y1+=pad;
+          const img=ctx.presentation.getSelectedSlides().getItemAt(0).getImageAsBase64({width:Math.round(Math.min(3000,Math.max(1600,W*1600/Math.max(1,x1-x0))))}); await ctx.sync();
+          if(img.value) out=await cropB64(img.value,{x:x0/W,y:y0/H,w:(x1-x0)/W,h:(y1-y0)/H}); } });
+      if(out) return out; }catch(e){ console.warn(e); } }
+  const d=await selDataImage(); if(d) return d;
+  if(HOST==='Word'){ try{ let out=null; await Word.run(async ctx=>{ const p=ctx.document.getSelection().inlinePictures; p.load('items'); await ctx.sync(); if(p.items.length){ const r=p.items[0].getBase64ImageSrc(); await ctx.sync(); out=r.value; } }); return out; }catch(e){ console.warn(e); } }
+  return null; }
 async function fromSelection(){
   if(!HOST){ msg('افتح الأداة داخل باوربوينت أو وورد لأخذ الصورة المحددة.','bad'); return; }
-  try{ const b64=await new Promise((res,rej)=>Office.context.document.getSelectedDataAsync(Office.CoercionType.Image,{},r=>r.status==='succeeded'&&r.value?res(r.value):rej(r.error)));
-    await setImage('data:image/png;base64,'+b64); }
-  catch(e){ console.error(e); msg('حدد صورة الشكل أولًا ثم اضغط «المحددة».','bad'); } }
+  $('analyze').click(); }
 $('fromSel').onclick=e=>{ e.stopPropagation(); fromSelection(); };
 $('selItem').onclick=fromSelection;
 
@@ -514,7 +536,7 @@ $('analyze').onclick=async()=>{
   const b=$('analyze'); b.disabled=true;
   // select the picture in the slide, press the button: it is taken from the selection directly
   const sel=await selectedImage(); if(sel){ try{ await setImage('data:image/png;base64,'+sel); }catch(e){} }
-  if(!IMG){ b.disabled=false; msg(HOST?'حدد صورة الشكل في الشريحة أولًا، ثم اضغط «حلّل الشكل».':'أضف صورة الشكل أولًا.','bad'); return; } $('anTxt').innerHTML='<span class="spin"></span> جارٍ التحليل…'; msg('');
+  if(!IMG){ b.disabled=false; msg(HOST?'حدد الشكل في الشريحة (صورة أو مجموعة) ثم اضغط «المحددة».':'أضف صورة الشكل أولًا.','bad'); return; } $('anTxt').innerHTML='<span class="spin"></span> جارٍ التحليل…'; msg('');
   const t0=Date.now();
   try{ const im=prepImage(); let m=await callAI(im);
     // back to the original image's pixels
