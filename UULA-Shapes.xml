@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+  xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+  xsi:type="TaskPaneApp">
+  <Id>4b7d2c1e-8f3a-4e6b-9a52-d3c1f0a7e915</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Zaher Alkablawi</ProviderName>
+  <DefaultLocale>ar-SA</DefaultLocale>
+  <DisplayName DefaultValue="UULA Shapes"/>
+  <Description DefaultValue="أعطها صورة شكل هندسي، فيرسمه الذكاء الاصطناعي بأشكال قابلة للتعديل."/>
+  <IconUrl DefaultValue="https://zaheralkablawi.github.io/uula-shapes/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://zaheralkablawi.github.io/uula-shapes/icon-64.png"/>
+  <SupportUrl DefaultValue="https://github.com/zaheralkablawi/uula-shapes"/>
+  <AppDomains>
+    <AppDomain>https://zaheralkablawi.github.io</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Presentation"/>
+    <Host Name="Document"/>
+  </Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://zaheralkablawi.github.io/uula-shapes/taskpane.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Presentation">
+        <DesktopFormFactor>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="USHP.GPresentation">
+                <Label resid="S.Name"/>
+                <Icon><bt:Image size="16" resid="S.I16"/><bt:Image size="32" resid="S.I32"/><bt:Image size="80" resid="S.I80"/></Icon>
+                <Control xsi:type="Button" id="USHP.OpenPresentation">
+                  <Label resid="S.Name"/>
+                  <Supertip><Title resid="S.Name"/><Description resid="S.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="S.I16"/><bt:Image size="32" resid="S.I32"/><bt:Image size="80" resid="S.I80"/></Icon>
+                  <Action xsi:type="ShowTaskpane"><TaskpaneId>UULAShapes</TaskpaneId><SourceLocation resid="S.Url"/></Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+      <Host xsi:type="Document">
+        <DesktopFormFactor>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="USHP.GDocument">
+                <Label resid="S.Name"/>
+                <Icon><bt:Image size="16" resid="S.I16"/><bt:Image size="32" resid="S.I32"/><bt:Image size="80" resid="S.I80"/></Icon>
+                <Control xsi:type="Button" id="USHP.OpenDocument">
+                  <Label resid="S.Name"/>
+                  <Supertip><Title resid="S.Name"/><Description resid="S.Tip"/></Supertip>
+                  <Icon><bt:Image size="16" resid="S.I16"/><bt:Image size="32" resid="S.I32"/><bt:Image size="80" resid="S.I80"/></Icon>
+                  <Action xsi:type="ShowTaskpane"><TaskpaneId>UULAShapes</TaskpaneId><SourceLocation resid="S.Url"/></Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="S.I16" DefaultValue="https://zaheralkablawi.github.io/uula-shapes/icon-16.png"/>
+        <bt:Image id="S.I32" DefaultValue="https://zaheralkablawi.github.io/uula-shapes/icon-32.png"/>
+        <bt:Image id="S.I80" DefaultValue="https://zaheralkablawi.github.io/uula-shapes/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="S.Url" DefaultValue="https://zaheralkablawi.github.io/uula-shapes/taskpane.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="S.Name" DefaultValue="UULA Shapes"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="S.Tip" DefaultValue="✨ رسم شكل هندسي من صورة بالذكاء الاصطناعي"/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

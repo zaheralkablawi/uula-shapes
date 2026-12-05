@@ -9,7 +9,7 @@ t = (S / 'app.template.html').read_text(encoding='utf8')
 assert t.count('/*FONT*/') == 1 and t.count('<!--ICON-->') == 1
 t = t.replace('/*FONT*/', (S / 'font.css').read_text(encoding='utf8')).replace('<!--ICON-->', inner)
 (B / 'app.html').write_text(t, encoding='utf8')
-for f in ['taskpane.html']:
+for f in ['taskpane.html', 'UULA-Shapes.xml']:
     (B / f).write_text((S / f).read_text(encoding='utf8'), encoding='utf8')
 # toolbar icons (PNG) from icon.svg, when Playwright is available
 try:

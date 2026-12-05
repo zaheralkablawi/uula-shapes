@@ -8,6 +8,7 @@ https://zaheralkablawi.github.io/uula-shapes/ (`taskpane.html` يفتح أحدث
 - `src/app.template.html` — المصدر كله (الواجهة، استدعاء الذكاء الاصطناعي، التنظيف الهندسي، المعاينة، الإدراج).
 - `src/build.py` — يبني `build/` : يضيف خط UULA Sans (`src/font.css`) والأيقونة (`src/icon.svg`)، وينسخ `taskpane.html`، ويرسم `icon-*.png`.
 - `src/taskpane.html` — المحمِّل (يفتح `app.html?v=<time>` دائمًا).
+- `src/UULA-Shapes.xml` — ملف التنصيب المستقل (باوربوينت + وورد، زر في تبويب الصفحة الرئيسية) ← `UULA-Shapes.xml` في الجذر.
 - `tests/` — `ui_test.py` (Playwright مع رد ذكاء اصطناعي وهمي وأوفيس وهمي: `mock_ppt.js`، `mock_word.js`)، `make_fig.py` يصنع `fig.png`.
 - الجذر = الموقع المنشور (`app.html`، `taskpane.html`، `icon-*.png`)، منسوخ من `build/`، لا يُعدَّل يدويًا. `build/` غير محفوظ.
 
@@ -16,7 +17,7 @@ https://zaheralkablawi.github.io/uula-shapes/ (`taskpane.html` يفتح أحدث
 git pull --rebase                       # دائمًا قبل العمل وقبل الدفع
 cd src && python3 build.py && cd ..     # يحتاج python3 (+ playwright و google-chrome للأيقونات)
 python3 tests/make_fig.py; python3 tests/ui_test.py ppt; python3 tests/ui_test.py word
-cp build/app.html build/taskpane.html build/icon-*.png .
+cp build/app.html build/taskpane.html build/UULA-Shapes.xml build/icon-*.png .
 git add -A && git commit -m "…" && git pull --rebase && git push
 ```
 - خطأ CORS لطلب `app.html?chk=` عند الفتح من `file://` متوقع في الاختبار.
