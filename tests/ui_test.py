@@ -34,6 +34,7 @@ async def main():
     h=pg.locator('#fig .hp[data-id="P3"]'); bb=await h.bounding_box(); await pg.mouse.move(bb['x']+bb['width']/2,bb['y']+bb['height']/2); await pg.mouse.down(); await pg.mouse.move(bb['x']+30,bb['y']+10,steps=4); await pg.mouse.up()
     moved=await pg.evaluate("window.__ushp.M.points.find(p=>p.id==='P3').x")
     await pg.click('#undoBtn'); undone=await pg.evaluate("window.__ushp.M.points.find(p=>p.id==='P3').x")
+    await pg.click('#boldBtn'); await pg.click('#italBtn'); await pg.select_option('#fontSel','Cambria Math'); await pg.locator('#pv').screenshot(path=str(T/'out-bi.png'))
     await pg.click('#insert'); await pg.wait_for_timeout(500); msg=await pg.text_content('#msg')
     res={'settings_opened_without_key':vis,'msg':msg,'moved_x':round(moved,1),'undo_x':round(undone,1),
       'req_model':sent['body']['model'],'req_has_schema':'format' in sent['body'].get('output_config',{}),'req_browser_hdr':sent['headers'].get('anthropic-dangerous-direct-browser-access'),
@@ -42,7 +43,7 @@ async def main():
       'D_on_circle':round(((mm['points'][4]['x']-mm['points'][3]['x'])**2+(mm['points'][4]['y']-mm['points'][3]['y'])**2)**.5,2)}
     if HOST=='ppt':
       sh=await pg.evaluate("__shapes.filter(s=>!s.deleted).map(s=>({type:s.type,adj:s.adj,text:s.text,rot:s.rotation,l:+s.left?.toFixed?.(1),t:+s.top?.toFixed?.(1),w:+s.width?.toFixed?.(1),h:+s.height?.toFixed?.(1)}))")
-      from collections import Counter; res['shapes']=dict(Counter(s['type'] for s in sh)); res['arcs']=[s['adj'] for s in sh if s['type']=='Arc']
+      from collections import Counter; res['shapes']=dict(Counter(s['type'] for s in sh)); res['font']=await pg.evaluate("(()=>{const t=__shapes.find(s=>s.type==='Text'); return t.textFrame.textRange.font})()"); res['arcs']=[s['adj'] for s in sh if s['type']=='Arc']
     else:
       x=await pg.evaluate('__ooxml[0]||""'); (T/'out-word.xml').write_text(x,encoding='utf8'); res['ooxml_len']=len(x)
       await pg.evaluate("window.__failOoxml=true"); await pg.click('#insert'); await pg.wait_for_timeout(300); res['fallback_msg']=await pg.text_content('#msg'); res['pics']=await pg.evaluate('__pics.length')

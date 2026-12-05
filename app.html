@@ -64,6 +64,7 @@ header .sub{color:#9aa3b0;font-size:13px;font-weight:500}
 .opt select{flex:1}
 .q{width:28px;height:28px;border:1px solid var(--line);border-radius:7px;background:#fff;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;position:relative;flex:none}
 .q:hover{border-color:var(--accent)}
+.q[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .q .cbar{position:absolute;left:5px;right:5px;bottom:3px;height:4px;border-radius:2px;border:1px solid rgba(0,0,0,.12)}
 #msg{unicode-bidi:plaintext;font-size:12.8px;color:var(--muted);text-align:center}
 #msg:empty{display:none}
@@ -98,6 +99,9 @@ footer{text-align:center;font-size:11.5px;color:var(--muted);direction:ltr}
 #setMsg{font-size:12px;min-height:18px;unicode-bidi:plaintext}
 #setMsg.bad{color:var(--danger)}#setMsg.good{color:var(--ok)}
 .mrow{display:flex;gap:6px;justify-content:flex-start;margin-top:4px}
+#aiRow{display:flex;align-items:center;gap:6px;justify-content:center}
+#aiRow .ib{width:26px;height:26px}
+#aiQuick{flex:1;min-width:0;height:26px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:12px;padding:0 4px;color:var(--muted)}
 #aiBadge{font-size:11.5px;color:var(--muted);text-align:center;cursor:pointer}
 #aiBadge:hover{color:var(--accent)}
 </style>
@@ -134,7 +138,7 @@ footer{text-align:center;font-size:11.5px;color:var(--muted);direction:ltr}
   </div>
 
   <button type="button" class="btn primary wide" id="analyze" title="✨ يقرأ الذكاء الاصطناعي الشكل ويحوّله إلى أشكال"><svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6zM15.5 12.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span id="anTxt">حلّل الشكل</span></button>
-  <div id="aiBadge" title="⚙️ تغيير الذكاء الاصطناعي"></div>
+  <div id="aiRow"><div id="aiBadge" title="⚙️ اختيار الذكاء الاصطناعي وإدخال المفتاح"></div><select id="aiQuick" hidden title="🔁 التبديل السريع بين الذكاءات المحفوظة"></select><button type="button" class="ib" id="aiGear" title="⚙️ إعدادات الذكاء الاصطناعي والمفاتيح"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></svg></button></div>
 
   <div id="pv">
     <div class="ph" id="pvPh">ستظهر هنا معاينة الشكل بعد التحليل</div>
@@ -152,7 +156,10 @@ footer{text-align:center;font-size:11.5px;color:var(--muted);direction:ltr}
     </div>
     <div class="opt" style="margin-top:6px"><span class="label">الكتابة</span>
       <button type="button" class="q cbtn" data-k="text" title="🎨 لون الحروف والكتابة"><b style="font-size:13px">أ</b><span class="cbar"></span></button>
-      <select id="fsSel" title="🔤 حجم الحروف"><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="24">24</option></select>
+      <select id="fontSel" dir="ltr" title="🔤 نوع الخط" style="flex:1.6"><option value="Cambria Math">Cambria</option><option value="UULA Sans">UULA Sans</option><option value="Times New Roman">Times</option></select>
+      <select id="fsSel" title="🔠 حجم الحروف"><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="24">24</option></select>
+      <button type="button" class="q tgl" id="boldBtn" aria-pressed="false" title="𝐁 خط عريض"><b style="font-size:13px;font-family:Cambria,serif">B</b></button>
+      <button type="button" class="q tgl" id="italBtn" aria-pressed="false" title="𝐼 خط مائل"><i style="font-size:14px;font-family:Cambria,serif;font-weight:600">I</i></button>
     </div>
     <div class="opt" style="margin-top:6px"><span class="label">التظليل</span>
       <button type="button" class="q cbtn" data-k="fill" title="🎨 لون المناطق المظللة"><svg viewBox="0 0 20 20" width="15" height="15"><path d="M4 15L10 4l6 11z" fill="currentColor" opacity=".55"/></svg><span class="cbar"></span></button>
@@ -265,7 +272,12 @@ const PROV={
 };
 const AI={ get prov(){ return LS.get('prov',''); }, keyOf(p){ return LS.get('key-'+p,''); }, modelOf(p){ return LS.get('model-'+p,PROV[p].model); }, urlOf(){ return LS.get('url','http://localhost:11434/v1'); } };
 const aiReady=()=>{ const p=AI.prov; return !!p && (!PROV[p].key || !!AI.keyOf(p)) && !!AI.modelOf(p) && (p!=='local'||!!AI.urlOf()); };
-function badge(){ const p=AI.prov; $('aiBadge').textContent=aiReady()?('✨ '+PROV[p].name+' · '+AI.modelOf(p)):'⚙️ اختر الذكاء الاصطناعي ومفتاحك أولًا'; }
+// providers already set up (key saved, or local with a model): switch between them with no new key
+const readyProv=()=>Object.keys(PROV).filter(p=>(!PROV[p].key||!!AI.keyOf(p))&&!!LS.get('model-'+p,PROV[p].key?PROV[p].model:'')&&(p!=='local'||!!LS.get('url','')));
+function badge(){ const list=readyProv(), q=$('aiQuick');
+  if(!list.length||!aiReady()&&!list.length){ q.hidden=true; $('aiBadge').hidden=false; $('aiBadge').textContent='⚙️ اختر الذكاء الاصطناعي ومفتاحك أولًا'; return; }
+  if(!aiReady()) LS.set('prov',list[0]);
+  q.innerHTML=list.map(p=>`<option value="${p}">✨ ${esc(PROV[p].name)} · ${esc(AI.modelOf(p))}</option>`).join(''); q.value=AI.prov; q.hidden=false; $('aiBadge').hidden=true; }
 
 const anthropicHeaders=key=>({'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'});
 async function jfetch(url,opt){ let r; try{ r=await fetch(url,opt); }catch(e){ throw new Error('تعذّر الاتصال بالخدمة. تحقق من الإنترنت أو العنوان.'); }
@@ -345,7 +357,7 @@ function cleanup(m){
   return m; }
 
 /* ================= build: model -> drawing primitives in points ================= */
-const ST={ line:LS.get('line','#000000'), text:LS.get('text','#000000'), fill:LS.get('fill','#d9e6fb'), w:+LS.get('w','1.5'), fs:+LS.get('fs','16'), size:+LS.get('size','8') };
+const ST={ line:LS.get('line','#000000'), text:LS.get('text','#000000'), fill:LS.get('fill','#d9e6fb'), w:+LS.get('w','1.5'), fs:+LS.get('fs','16'), font:LS.get('font','Cambria Math'), bold:LS.get('bold','0')==='1', italic:LS.get('italic','0')==='1', size:+LS.get('size','8') };
 const PT_PER_CM=72/2.54;
 function build(m){
   if(!m||!m.points.length) return {prims:[],bb:{x:0,y:0,w:1,h:1}};
@@ -387,7 +399,7 @@ function build(m){
     pr.push({t:'txt',p:l,s:p.label,c:tc,fs}); });
   m.texts.forEach(t=>pr.push({t:'txt',p:T(t.x,t.y),s:t.text,c:tc,fs:fs*0.85}));
   return {prims:pr,bb:bboxPrims(pr)}; }
-function txtBox(p){ const w=p.fs*(0.6*Math.max(1,[...p.s].length)+0.6), h=p.fs*1.35; return {x:p.p[0]-w/2,y:p.p[1]-h/2,w,h}; }
+function txtBox(p){ const w=p.fs*((ST.bold?0.68:0.62)*Math.max(1,[...p.s].length)+0.7), h=p.fs*1.35; return {x:p.p[0]-w/2,y:p.p[1]-h/2,w,h}; }
 function bboxPrims(pr){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; const e=(x,y)=>{ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); };
   pr.forEach(p=>{ if(p.t==='seg'){ e(...p.a); e(...p.b); } else if(p.t==='poly') p.pts.forEach(q=>e(...q));
     else if(p.t==='arc'){ arcPts(p).forEach(q=>e(...q)); } else if(p.t==='dot'){ e(p.p[0]-p.r,p.p[1]-p.r); e(p.p[0]+p.r,p.p[1]+p.r); }
@@ -398,6 +410,7 @@ function arcPts(p){ const out=[], n=Math.max(4,Math.ceil((p.a1-p.a0)/10)); for(l
 /* ================= SVG (preview and picture fallback) ================= */
 const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 const f2=v=>+v.toFixed(2);
+const svgFont=()=>ST.font==='Cambria Math'?"'Cambria Math', Cambria, 'STIX Two Math', 'Times New Roman', serif":ST.font==='Times New Roman'?"'Times New Roman', Times, serif":"'UULA Sans', 'Segoe UI', sans-serif";
 function arcPath(p){ const full=p.a1-p.a0>=359.99;
   if(full) return `<circle cx="${f2(p.c[0])}" cy="${f2(p.c[1])}" r="${f2(p.r)}"`;
   const s=[p.c[0]+p.r*Math.cos(p.a0/DEG),p.c[1]+p.r*Math.sin(p.a0/DEG)], e=[p.c[0]+p.r*Math.cos(p.a1/DEG),p.c[1]+p.r*Math.sin(p.a1/DEG)];
@@ -408,7 +421,7 @@ function primsSVG(pr){ return pr.map(p=>{
   if(p.t==='arc') return arcPath(p)+` fill="none" stroke="${p.col}" stroke-width="${p.w}"${dash(p.dash,p.w)}/>`;
   if(p.t==='poly') return `<polygon points="${p.pts.map(q=>f2(q[0])+','+f2(q[1])).join(' ')}" fill="${p.fill}"/>`;
   if(p.t==='dot') return `<circle cx="${f2(p.p[0])}" cy="${f2(p.p[1])}" r="${f2(p.r)}" fill="${p.c}"/>`;
-  if(p.t==='txt') return `<text x="${f2(p.p[0])}" y="${f2(p.p[1])}" font-family="UULA Sans, Segoe UI, sans-serif" font-size="${p.fs}" fill="${p.c}" text-anchor="middle" dominant-baseline="central"${hasAr(p.s)?' direction="rtl"':''}>${esc(p.s)}</text>`;
+  if(p.t==='txt') return `<text x="${f2(p.p[0])}" y="${f2(p.p[1])}" font-family="${esc(svgFont())}" font-size="${p.fs}"${ST.bold?' font-weight="bold"':''}${ST.italic?' font-style="italic"':''} fill="${p.c}" text-anchor="middle" dominant-baseline="central"${hasAr(p.s)?' direction="rtl"':''}>${esc(p.s)}</text>`;
   return ''; }).join(''); }
 function outSVG(pr,bb){ return `<svg xmlns="http://www.w3.org/2000/svg" width="${f2(bb.w)}pt" height="${f2(bb.h)}pt" viewBox="${f2(bb.x)} ${f2(bb.y)} ${f2(bb.w)} ${f2(bb.h)}">${primsSVG(pr)}</svg>`; }
 
@@ -520,11 +533,15 @@ document.addEventListener('click',()=>{ $('pal').hidden=true; });
 ST._aiFill=LS.get('fill',null)==null?ST.fill:null;
 [['wSel','w'],['fsSel','fs'],['sizeSel','size']].forEach(([id,k])=>{ const s=$(id); s.value=String(ST[k]); if(s.value!==String(ST[k])){ s.value=s.options[1].value; ST[k]=+s.value; }
   s.onchange=()=>{ ST[k]=+s.value; LS.set(k,s.value); draw(); }; });
-paintColors();
+function syncFont(){ $('fontSel').value=ST.font; $('boldBtn').setAttribute('aria-pressed',String(ST.bold)); $('italBtn').setAttribute('aria-pressed',String(ST.italic)); }
+$('fontSel').onchange=()=>{ ST.font=$('fontSel').value; LS.set('font',ST.font); draw(); };
+$('boldBtn').onclick=()=>{ ST.bold=!ST.bold; LS.set('bold',ST.bold?'1':'0'); syncFont(); draw(); };
+$('italBtn').onclick=()=>{ ST.italic=!ST.italic; LS.set('italic',ST.italic?'1':'0'); syncFont(); draw(); };
+syncFont(); paintColors();
 
 /* ================= settings ================= */
 function fillSet(p){ $('provSel').value=p; const P=PROV[p]; $('keyIn').value=AI.keyOf(p); $('modelIn').value=AI.modelOf(p); $('urlIn').value=AI.urlOf();
-  $('urlFld').hidden=p!=='local'; $('keyFld').querySelector('span').textContent=P.key?'المفتاح (API key)':'المفتاح (اختياري)'; $('provNote').innerHTML=P.note+'<br>🔒 يُحفظ المفتاح على هذا الجهاز فقط، ويُرسل مباشرة إلى الخدمة.'; $('setMsg').textContent=''; $('modelList').innerHTML=''; }
+  $('urlFld').hidden=p!=='local'; $('keyFld').querySelector('span').textContent=P.key?'المفتاح (API key)':'المفتاح (اختياري)'; $('provNote').innerHTML=P.note+'<br>🔒 يُحفظ مفتاح كل خدمة على هذا الجهاز فقط، فتنتقل بينها من القائمة تحت زر التحليل دون إدخاله مرة أخرى.'; $('setMsg').textContent=''; $('modelList').innerHTML=''; }
 function openSettings(){ fillSet(AI.prov||'claude'); $('setModal').hidden=false; setTimeout(()=>($('keyFld').hidden?$('modelIn'):$('keyIn')).focus(),50); }
 $('provSel').onchange=()=>fillSet($('provSel').value);
 $('eyeBtn').onclick=()=>{ $('keyIn').type=$('keyIn').type==='password'?'text':'password'; };
@@ -540,7 +557,8 @@ $('setTest').onclick=async()=>{ try{ const ids=await refreshModels(); if(!ids) r
 $('setSave').onclick=()=>{ const p=$('provSel').value; LS.set('prov',p); LS.set('key-'+p,$('keyIn').value.trim()); LS.set('model-'+p,$('modelIn').value.trim()||PROV[p].model); if(p==='local') LS.set('url',$('urlIn').value.trim());
   badge(); if(!aiReady()){ setMsg(PROV[p].key?'اكتب المفتاح والنموذج.':'اكتب العنوان والنموذج.','bad'); return; } $('setModal').hidden=true; msg('✓ حُفظت الإعدادات.','good'); };
 $('setClose').onclick=()=>{ $('setModal').hidden=true; };
-$('setItem').onclick=openSettings; $('aiBadge').onclick=openSettings;
+$('setItem').onclick=openSettings; $('aiBadge').onclick=openSettings; $('aiGear').onclick=openSettings;
+$('aiQuick').onchange=()=>{ LS.set('prov',$('aiQuick').value); badge(); msg('✓ الذكاء المستخدم الآن: '+PROV[AI.prov].name,'good'); };
 
 /* ================= menu, about ================= */
 $('menuBtn').addEventListener('click',e=>{ e.stopPropagation(); const m=$('appMenu'); m.hidden=!m.hidden; $('menuBtn').setAttribute('aria-expanded',String(!m.hidden)); });
@@ -601,7 +619,7 @@ async function insertPPT(pr,bb,json){
       else if(p.t==='txt'){ const b=txtBox(p);
         const s=shapes.addTextBox(hasAr(p.s)?p.s:'‎'+p.s+'‎',{left:X(b.x),top:Y(b.y),width:b.w,height:b.h}); const tf=s.textFrame;
         tf.wordWrap=false; tf.autoSizeSetting='AutoSizeNone'; tf.leftMargin=0; tf.rightMargin=0; tf.topMargin=0; tf.bottomMargin=0; tf.verticalAlignment='Middle';
-        tf.textRange.font.name='UULA Sans'; tf.textRange.font.size=p.fs; tf.textRange.font.color=p.c; tf.textRange.paragraphFormat.horizontalAlignment='Center';
+        tf.textRange.font.name=ST.font; tf.textRange.font.size=p.fs; tf.textRange.font.bold=ST.bold; tf.textRange.font.italic=ST.italic; tf.textRange.font.color=p.c; tf.textRange.paragraphFormat.horizontalAlignment='Center';
         s.fill.clear(); s.lineFormat.visible=false; made.push(s); } }
     // one trip: create the shapes, read their ids, calibrate the arc/triangle handle units (once per session)
     let tmp=null, pv=null, tv=null;
@@ -640,7 +658,7 @@ function wordXML(pr,bb,json){
       const P=q=>`<a:pt x="${E(q[0]-x)}" y="${E(q[1]-y)}"/>`; sh.push(sp(x,y,w,h,cust(w,h,{fill:1,p:`<a:moveTo>${P(p.pts[0])}</a:moveTo>`+p.pts.slice(1).map(q=>`<a:lnTo>${P(q)}</a:lnTo>`).join('')+'<a:close/>'}),sol(p.fill),noLn)); }
     else if(p.t==='dot') sh.push(sp(p.p[0]-p.r,p.p[1]-p.r,2*p.r,2*p.r,'<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>',sol(p.c),noLn));
     else if(p.t==='txt'){ const b=txtBox(p), ar=hasAr(p.s), sz=Math.round(p.fs*2);
-      const run=`<w:r><w:rPr><w:rFonts w:ascii="UULA Sans" w:hAnsi="UULA Sans" w:cs="UULA Sans"/><w:color w:val="${hx(p.c)}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${ar?'<w:rtl/>':''}</w:rPr><w:t xml:space="preserve">${esc(p.s)}</w:t></w:r>`;
+      const run=`<w:r><w:rPr><w:rFonts w:ascii="${esc(ST.font)}" w:hAnsi="${esc(ST.font)}" w:cs="${esc(ST.font==='Cambria Math'?'UULA Sans':ST.font)}"/>${ST.bold?'<w:b/><w:bCs/>':''}${ST.italic?'<w:i/><w:iCs/>':''}<w:color w:val="${hx(p.c)}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${ar?'<w:rtl/>':''}</w:rPr><w:t xml:space="preserve">${esc(p.s)}</w:t></w:r>`;
       const tx=`<wps:txbx><w:txbxContent><w:p><w:pPr>${ar?'<w:bidi/>':''}<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${run}</w:p></w:txbxContent></wps:txbx>`;
       sh.push(sp(b.x,b.y,b.w,b.h,'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>',noFill,noLn,{tb:1,tx,body:' wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr" anchorCtr="0"'})); } }
   const cx=E(bb.w), cy=E(bb.h);
@@ -658,7 +676,7 @@ async function insertWord(pr,bb,svg,json){
 
 $('insert').onclick=async()=>{
   if(!M) return; if(!HOST){ msg('افتح الأداة داخل باوربوينت أو وورد للإدراج.','bad'); return; }
-  const {prims,bb}=build(M), svg=outSVG(prims,bb), json=JSON.stringify({v:1,m:M,st:{line:ST.line,text:ST.text,fill:ST.fill,w:ST.w,fs:ST.fs,size:ST.size}});
+  const {prims,bb}=build(M), svg=outSVG(prims,bb), json=JSON.stringify({v:1,m:M,st:{line:ST.line,text:ST.text,fill:ST.fill,w:ST.w,fs:ST.fs,size:ST.size,font:ST.font,bold:ST.bold,italic:ST.italic}});
   $('insert').disabled=true; msg('جارٍ الرسم…');
   try{ let note='';
     if(HOST==='PowerPoint'){ if(canNative()){ try{ await insertPPT(prims,bb,json); } catch(err){ console.error(err); if(GROUP_MADE) throw err; await insertPicPPT(svg,json); note='أُدرج كصورة لأن نسخة باوربوينت لا تدعم الأشكال من الإضافات.'; } }
@@ -674,7 +692,7 @@ $('editItem').onclick=async()=>{
   try{ await PowerPoint.run(async ctx=>{ const ss=ctx.presentation.getSelectedShapes(); ss.load('items/id,items/left,items/top'); await ctx.sync();
       if(!ss.items.length) throw new Error('حدد الشكل أولًا.'); const s=ss.items[0], t=s.tags.getItemOrNullObject(TAG); t.load('value'); await ctx.sync();
       if(t.isNullObject) throw new Error('هذا الشكل لم يُرسم بهذه الأداة.'); const d=JSON.parse(t.value);
-      M=d.m; Object.assign(ST,d.st||{}); ['w','fs','size'].forEach(k=>{ $({w:'wSel',fs:'fsSel',size:'sizeSel'}[k]).value=String(ST[k]); }); paintColors();
+      M=d.m; Object.assign(ST,d.st||{}); ['w','fs','size'].forEach(k=>{ $({w:'wSel',fs:'fsSel',size:'sizeSel'}[k]).value=String(ST[k]); }); syncFont(); paintColors();
       EDIT={id:s.id,left:s.left,top:s.top}; $('insTxt').textContent='تحديث'; UNDO=[]; draw(); msg('✏️ عدّل ثم اضغط «تحديث».'); }); }
   catch(e){ msg(e.message||String(e),'bad'); } };
 
