@@ -131,7 +131,7 @@ footer{text-align:center;font-size:11.5px;color:var(--muted);direction:ltr}
 #pv .ph{margin:auto;line-height:1.9}
 #pv .tools{top:4px;left:4px;right:auto;background:rgba(255,255,255,.88);border-radius:8px;padding:1px}
 #pv .tools .ib{width:24px;height:24px}
-#fig{margin-top:34px}
+#pv #fig{margin:32px auto 0}
 #insert{height:32px;flex:none}
 footer{font-size:10.5px;line-height:1.2}
 </style>
@@ -258,7 +258,7 @@ const hasAr=s=>/[؀-ۿ]/.test(s);
 let M=null, IMG=null;   // IMG: {url, w, h} of the analysed image
 const SCHEMA={type:'object',additionalProperties:false,required:['points','segments','circles','ellipses','arcs','polygons','angles','ticks','parallels','texts'],properties:{
   points:{type:'array',items:{type:'object',additionalProperties:false,required:['id','x','y','label','dot','lx','ly'],properties:{id:{type:'string'},x:{type:'number'},y:{type:'number'},label:{type:'string'},dot:{type:'boolean'},lx:{type:'number'},ly:{type:'number'}}}},
-  segments:{type:'array',items:{type:'object',additionalProperties:false,required:['a','b','dashed','arrow'],properties:{a:{type:'string'},b:{type:'string'},dashed:{type:'boolean'},arrow:{type:'string',enum:['none','end','both']}}}},
+  segments:{type:'array',items:{type:'object',additionalProperties:false,required:['a','b','dashed','arrow'],properties:{a:{type:'string'},b:{type:'string'},dashed:{type:'boolean'},arrow:{type:'string',enum:['none','end','both','bars']}}}},
   circles:{type:'array',items:{type:'object',additionalProperties:false,required:['center','r','dashed'],properties:{center:{type:'string'},r:{type:'number'},dashed:{type:'boolean'}}}},
   ellipses:{type:'array',items:{type:'object',additionalProperties:false,required:['a','b','ry','front','back'],properties:{a:{type:'string'},b:{type:'string'},ry:{type:'number'},front:{type:'string',enum:['solid','dashed','none']},back:{type:'string',enum:['solid','dashed','none']}}}},
   arcs:{type:'array',items:{type:'object',additionalProperties:false,required:['x1','y1','xm','ym','x2','y2','dashed'],properties:{x1:{type:'number'},y1:{type:'number'},xm:{type:'number'},ym:{type:'number'},x2:{type:'number'},y2:{type:'number'},dashed:{type:'boolean'}}}},
@@ -275,9 +275,9 @@ function prompt(w,h,k){
 ${coord}
 Fill these lists (use [] when there is nothing):
 - points: every corner, endpoint, intersection, circle center and labelled point, each with a unique id (P1, P2, ...). label = the exact text written next to the point (Arabic letters such as أ ب جـ د هـ و س ص م ن, or Latin A B C O), or "" if none. dot = true only if a visible dot is drawn there. lx, ly = the center of the label text (when label is "", repeat x, y).
-- segments: every straight line, from point id a to point id b, drawn end to end (do not split it at points that lie on it). dashed = true for dashed or dotted lines. arrow = "end" if there is an arrowhead at b, "both" if at both ends, else "none".
+- segments: every straight line, from point id a to point id b, drawn end to end (do not split it at points that lie on it). dashed = true for dashed or dotted lines. arrow = "end" if there is an arrowhead at b, "both" if at both ends, "bars" for a dimension line with short perpendicular end caps (|—|), else "none". A dimension line stays parallel to the length it measures (e.g. vertical beside a cylinder's height); do not join its ends to the figure.
 - circles: full circles: center = point id of the center (add a point for it even if not drawn), r = radius.
-- ellipses: every circle seen at an angle (the bases and tops of cones and cylinders, the base of a hemisphere, an oblique circle): a and b = point ids at the two ends of its long axis (add the points; the slant sides of a cone/cylinder end exactly there), ry = half of its short axis. front = style of the near (lower) half, back = style of the far (upper) half: "solid", "dashed" (hidden edge) or "none". Never describe such a curve as two arcs.
+- ellipses: every circle seen at an angle (the bases and tops of cones and cylinders, the base of a hemisphere, an oblique circle): a and b = point ids at the two ends of its long axis (add the points; the slant sides of a cone/cylinder end exactly there), ry = half of its short axis. front = style of the lower half (for an ellipse whose long axis is vertical, e.g. the ends of a cylinder lying down: the right half), back = style of the other half: "solid", "dashed" (hidden edge) or "none". Never describe such a curve as two arcs, and give each ellipse once. A cylinder = top ellipse + bottom ellipse + the two side segments from the ends of one long axis to the ends of the other. A shaded solid: give its polygon through the axis ends (e.g. top a, top b, bottom b, bottom a); the curved parts are filled automatically.
 - arcs: circular arcs that are part of the figure (not angle marks, not full circles): start (x1,y1), a point near the middle of the arc (xm,ym), end (x2,y2).
 - polygons: shaded or filled regions as point ids in order around the region; fill = the hex color of the shading (e.g. "#cfe2ff").
 - angles: angle marks: v = vertex point id, a and b = point ids on the two arms. right = true for a square right-angle mark. count = number of arc strokes (0-3; 0 when no arc is drawn, e.g. only a dot or only a number). dot = true if a small filled dot is drawn inside the angle (equal-angle mark). text = the value or symbol written in the angle (e.g. "60°", "س", "x") or "".
@@ -361,7 +361,7 @@ function sanitize(o){ const A=x=>Array.isArray(x)?x:[], N=x=>typeof x==='number'
   A(o&&o.points).forEach(p=>{ const x=N(p.x), y=N(p.y); if(x==null||y==null) return; let id=S(p.id)||('P'+(m.points.length+1)); if(ids.has(id)) id+='_'+m.points.length; ids.add(id);
     const lx=N(p.lx), ly=N(p.ly); m.points.push({id,x,y,label:S(p.label).trim(),dot:!!p.dot,lx:lx==null?x:lx,ly:ly==null?y:ly}); });
   const has=id=>ids.has(S(id));
-  A(o.segments).forEach(s=>{ if(has(s.a)&&has(s.b)&&S(s.a)!==S(s.b)) m.segments.push({a:S(s.a),b:S(s.b),dashed:!!s.dashed,arrow:['end','both'].includes(s.arrow)?s.arrow:'none'}); });
+  A(o.segments).forEach(s=>{ if(has(s.a)&&has(s.b)&&S(s.a)!==S(s.b)) m.segments.push({a:S(s.a),b:S(s.b),dashed:!!s.dashed,arrow:['end','both','bars'].includes(s.arrow)?s.arrow:'none'}); });
   A(o.circles).forEach(c=>{ const r=N(c.r); if(has(c.center)&&r>0) m.circles.push({center:S(c.center),r,dashed:!!c.dashed}); });
   const sty=x=>['solid','dashed','none'].includes(x)?x:'solid';
   A(o.ellipses).forEach(e=>{ const ry=N(e.ry); if(has(e.a)&&has(e.b)&&S(e.a)!==S(e.b)&&ry>=0) m.ellipses.push({a:S(e.a),b:S(e.b),ry,front:sty(e.front),back:sty(e.back==null?'dashed':e.back)}); });
@@ -392,14 +392,29 @@ function cleanup(m){
     const ch=d(A1.x1,A1.y1,A1.x2,A1.y2); if(ch<size*0.05||ends>Math.max(tolE,ch*0.08)) continue;
     const pa=[A1.x1,A1.y1], pb=[A1.x2,A1.y2], u=nrm(sub(pb,pa)), n=[-u[1],u[0]], s1=dot(sub([A1.xm,A1.ym],pa),n), s2=dot(sub([A2.xm,A2.ym],pa),n);
     if(s1*s2>=0) continue;   // both arcs on the same side: not an ellipse
-    const ry=(Math.abs(s1)+Math.abs(s2))/2, down1=A1.ym>A2.ym, fr=down1?A1:A2, bk=down1?A2:A1;
     const a=ptAt(...pa), b=ptAt(...pb); if(a===b) continue;
+    const ry=(Math.abs(s1)+Math.abs(s2))/2, gv=ellGeo({a:a.id,b:b.id,ry},P).v, f1=dot(sub([A1.xm,A1.ym],pa),gv)>0, fr=f1?A1:A2, bk=f1?A2:A1;
     m.ellipses.push({a:a.id,b:b.id,ry,front:fr.dashed?'dashed':'solid',back:bk.dashed?'dashed':'solid'}); m.arcs.splice(j,1); m.arcs.splice(i,1); i--; break; }
+  // 1b2) the same ellipse given twice, or an ellipse plus an arc over one of its halves: keep one ellipse
+  const endsNear=(e,x1,y1,x2,y2)=>{ const a=P[e.a], b=P[e.b], t=Math.hypot(b.x-a.x,b.y-a.y)*0.1, d=(p,x,y)=>Math.hypot(p.x-x,p.y-y);
+    return (d(a,x1,y1)<t&&d(b,x2,y2)<t)||(d(a,x2,y2)<t&&d(b,x1,y1)<t); };
+  for(let i=0;i<m.ellipses.length;i++) for(let j=m.ellipses.length-1;j>i;j--){ const e=m.ellipses[i], f=m.ellipses[j];
+    if(!endsNear(e,P[f.a].x,P[f.a].y,P[f.b].x,P[f.b].y)) continue;
+    const gE=ellGeo(e,P), gF=ellGeo(f,P), flip=dot(gE.v,gF.v)<0;
+    const fF=flip?f.back:f.front, fB=flip?f.front:f.back;
+    if(e.front==='none') e.front=fF; if(e.back==='none') e.back=fB; if(!(e.ry>0)) e.ry=f.ry; else if(f.ry>0) e.ry=(e.ry+f.ry)/2;
+    m.ellipses.splice(j,1); }
+  m.arcs=m.arcs.filter(A=>{ const e=m.ellipses.find(e=>endsNear(e,A.x1,A.y1,A.x2,A.y2)); if(!e) return true;
+    const g=ellGeo(e,P), sd=dot(sub([A.xm,A.ym],g.c),g.v), st=A.dashed?'dashed':'solid';
+    if(sd>0){ if(e.front==='none') e.front=st; } else { if(e.back==='none') e.back=st; } return false; });
   // 1c) ellipse axes: nearly horizontal / vertical become exactly so; side lines that end near an axis end go onto it
   m.ellipses.forEach(e=>{ const a=P[e.a], b=P[e.b], an=Math.abs(Math.atan2(b.y-a.y,b.x-a.x)*DEG)%180;
     if(an<3.5||an>176.5){ const y=(a.y+b.y)/2; mv(a,a.x,y); mv(b,b.x,y); } else if(Math.abs(an-90)<3.5){ const x=(a.x+b.x)/2; mv(a,x,a.y); mv(b,x,b.y); }
     const t=Math.max(2,Math.hypot(b.x-a.x,b.y-a.y)*0.06);
-    m.segments.forEach(sg=>[['a',a],['b',b]].forEach(([,q])=>{ ['a','b'].forEach(k=>{ const p=P[sg[k]]; if(p!==q&&p!==a&&p!==b&&Math.hypot(p.x-q.x,p.y-q.y)<t&&!p.label) sg[k]=q.id; }); })); });
+    // a side line ending near an axis end is joined to it, only if that hardly turns the line (not a dimension line beside it)
+    const dirOf=(p,q)=>Math.atan2(q.y-p.y,q.x-p.x);
+    m.segments.forEach(sg=>[a,b].forEach(q=>{ ['a','b'].forEach(k=>{ const p=P[sg[k]], o=P[sg[k==='a'?'b':'a']]; if(p===q||p===a||p===b||o===q||p.label||Math.hypot(p.x-q.x,p.y-q.y)>=t) return;
+      const turn=Math.abs(((dirOf(o,q)-dirOf(o,p))*DEG+540)%360-180); if(turn<3) sg[k]=q.id; }); })); });
   // 2) points that are almost on a circle go onto it
   m.circles.forEach(c=>{ const o=P[c.center]; m.points.forEach(p=>{ if(p===o) return; const d=[p.x-o.x,p.y-o.y], L=len(d); if(L>0&&Math.abs(L-c.r)<c.r*0.05){ const u=nrm(d); mv(p,o.x+u[0]*c.r,o.y+u[1]*c.r); } }); });
   // 3) right-angle marks: make the angle exactly 90° when it is close (move the arm point b around v)
@@ -434,10 +449,16 @@ function build(m){
   const bw=Math.max(1,x1-x0), sc=ST.size*PT_PER_CM/bw;   // pixels -> points
   const T=(x,y)=>[(x-x0)*sc,(y-y0)*sc], TP=id=>T(P[id].x,P[id].y);
   const c=ST.line, w=ST.w, tc=ST.text, fs=ST.fs, pr=[];
-  m.polygons.forEach(g=>pr.push({t:'poly',pts:g.pts.map(TP),fill:ST.fill===ST._aiFill?g.fill:ST.fill}));
+  m.polygons.forEach(g=>{ const fill=ST.fill===ST._aiFill?g.fill:ST.fill; pr.push({t:'poly',pts:g.pts.map(TP),fill});
+    // a shaded cylinder/cone: where a side of the polygon is an ellipse's long axis, the whole ellipse is shaded too (curved top and bottom)
+    (m.ellipses||[]).forEach(e=>{ const ea=P[e.a], eb=P[e.b], t=Math.hypot(eb.x-ea.x,eb.y-ea.y)*0.08, n=g.pts.length;
+      const at=q=>g.pts.findIndex(id=>Math.hypot(P[id].x-q.x,P[id].y-q.y)<t), i=at(ea), j=at(eb);
+      if(i<0||j<0||i===j||!((i+1)%n===j||(j+1)%n===i)) return; const gg=ellGeo(e,P);
+      pr.push({t:'efill',c:T(...gg.c),rx:gg.rx*sc,ry:gg.ry*sc,u:gg.u,v:gg.v,rot:angOf(gg.u),a0:0,a1:360,fill}); }); });
   const arrow=(tip,from)=>{ const u=nrm(sub(tip,from)), n=[-u[1],u[0]], L=Math.max(6,w*4.5), W=L*0.42, base=sub(tip,mul(u,L));
     pr.push({t:'poly',pts:[tip,add(base,mul(n,W)),sub(base,mul(n,W))],fill:c}); };
   m.segments.forEach(s=>{ let a=TP(s.a), b=TP(s.b); const L=Math.max(6,w*4.5)*0.8, u=nrm(sub(b,a));
+    if(s.arrow==='bars'){ const n=[-u[1],u[0]], h=Math.max(4,w*2.6); pr.push({t:'seg',a,b,c,w,dash:s.dashed}); [a,b].forEach(q=>pr.push({t:'seg',a:add(q,mul(n,h)),b:sub(q,mul(n,h)),c,w})); return; }
     const aa=s.arrow==='both'?add(a,mul(u,L)):a, bb=s.arrow!=='none'?sub(b,mul(u,L)):b;
     pr.push({t:'seg',a:aa,b:bb,c,w,dash:s.dashed}); if(s.arrow!=='none') arrow(b,a); if(s.arrow==='both') arrow(a,b); });
   m.circles.forEach(ci=>{ const o=TP(ci.center), r=ci.r*sc; pr.push({t:'arc',c:o,r,a0:0,a1:360,col:c,w,dash:ci.dashed}); });
@@ -482,7 +503,7 @@ const digs=t=>ST.digits==='ar'?String(t).replace(/[0-9۰-۹]/g,d=>HD[/[0-9]/.tes
 function txtBox(p){ const w=p.fs*((ST.bold?0.68:0.62)*Math.max(1,[...p.s].length)+0.7), h=p.fs*1.35; return {x:p.p[0]-w/2,y:p.p[1]-h/2,w,h}; }
 function bboxPrims(pr){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; const e=(x,y)=>{ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); };
   pr.forEach(p=>{ if(p.t==='seg'){ e(...p.a); e(...p.b); } else if(p.t==='poly') p.pts.forEach(q=>e(...q));
-    else if(p.t==='arc'){ arcPts(p).forEach(q=>e(...q)); } else if(p.t==='ell'){ ellPts(p,p.a0,p.a1).forEach(q=>e(...q)); } else if(p.t==='dot'){ e(p.p[0]-p.r,p.p[1]-p.r); e(p.p[0]+p.r,p.p[1]+p.r); }
+    else if(p.t==='arc'){ arcPts(p).forEach(q=>e(...q)); } else if(p.t==='ell'||p.t==='efill'){ ellPts(p,p.a0,p.a1).forEach(q=>e(...q)); } else if(p.t==='dot'){ e(p.p[0]-p.r,p.p[1]-p.r); e(p.p[0]+p.r,p.p[1]+p.r); }
     else if(p.t==='txt'){ const b=txtBox(p); e(b.x,b.y); e(b.x+b.w,b.y+b.h); } });
   if(x0>x1) return {x:0,y:0,w:1,h:1}; const pad=2; return {x:x0-pad,y:y0-pad,w:x1-x0+2*pad,h:y1-y0+2*pad}; }
 function arcPts(p){ const out=[], n=Math.max(4,Math.ceil((p.a1-p.a0)/10)); for(let i=0;i<=n;i++){ const a=(p.a0+(p.a1-p.a0)*i/n)/DEG; out.push([p.c[0]+p.r*Math.cos(a),p.c[1]+p.r*Math.sin(a)]); } return out; }
@@ -502,6 +523,7 @@ function primsSVG(pr){ return pr.map(p=>{
   const dash=(d,w)=>d?` stroke-dasharray="${f2(w*3)} ${f2(w*2.2)}"`:'';
   if(p.t==='seg') return `<line x1="${f2(p.a[0])}" y1="${f2(p.a[1])}" x2="${f2(p.b[0])}" y2="${f2(p.b[1])}" stroke="${p.c}" stroke-width="${p.w}" stroke-linecap="round"${dash(p.dash,p.w)}/>`;
   if(p.t==='arc') return arcPath(p)+` fill="none" stroke="${p.col}" stroke-width="${p.w}"${dash(p.dash,p.w)}/>`;
+  if(p.t==='efill') return ellPath(p)+` fill="${p.fill}" stroke="none"/>`;
   if(p.t==='ell') return ellPath(p)+` fill="none" stroke="${p.col}" stroke-width="${p.w}"${dash(p.dash,p.w)}/>`;
   if(p.t==='poly') return `<polygon points="${p.pts.map(q=>f2(q[0])+','+f2(q[1])).join(' ')}" fill="${p.fill}"/>`;
   if(p.t==='dot') return `<circle cx="${f2(p.p[0])}" cy="${f2(p.p[1])}" r="${f2(p.r)}" fill="${p.c}"/>`;
@@ -553,7 +575,7 @@ const setZoom=z=>{ const sc=$('pvScroll'), cx=(sc.scrollLeft+sc.clientWidth/2)/s
   ZOOM=Math.max(0.1,Math.min(4,z)); $('fig').style.width=(ZOOM*100)+'%'; sc.scrollLeft=cx*sc.scrollWidth-sc.clientWidth/2; sc.scrollTop=cy*sc.scrollHeight-sc.clientHeight/2; };
 $('zoomIn').onclick=()=>{ AUTOFIT=false; setZoom(ZOOM*1.25); }; $('zoomOut').onclick=()=>{ AUTOFIT=false; setZoom(ZOOM/1.25); };
 function fitZoom(){ const sc=$('pvScroll'), fig=$('fig'), vb=fig.viewBox.baseVal; if(!M||!vb||!vb.width||!sc.clientWidth) return;
-  const W=sc.clientWidth, H=sc.clientHeight-2, z=Math.min(1,H>0?H*vb.width/(W*vb.height):1); ZOOM=Math.max(0.1,z); fig.style.width=(ZOOM*100)+'%'; sc.scrollLeft=0; sc.scrollTop=0; }
+  const W=sc.clientWidth, H=sc.clientHeight-36, z=Math.min(1,H>0?H*vb.width/(W*vb.height):1); ZOOM=Math.max(0.1,z); fig.style.width=(ZOOM*100)+'%'; sc.scrollLeft=0; sc.scrollTop=0; }
 $('zoomFit').onclick=()=>{ AUTOFIT=true; fitZoom(); };
 $('pvScroll').addEventListener('wheel',e=>{ if(!(e.ctrlKey||e.metaKey)||!M) return; e.preventDefault(); AUTOFIT=false; setZoom(ZOOM*(e.deltaY<0?1.1:1/1.1)); },{passive:false});
 // the box changes size (pane resized, Toolkit bar): fit again
@@ -770,6 +792,8 @@ async function insertPPT(pr,bb,json){
         line(s,p.c,p.w,p.dash); made.push(s); }
       else if(p.t==='arc'){ const full=p.a1-p.a0>=359.99, box={left:X(p.c[0]-p.r),top:Y(p.c[1]-p.r),width:2*p.r,height:2*p.r};
         const s=shapes.addGeometricShape(full?'Ellipse':'Arc',box); s.fill.clear(); line(s,p.col,p.w,p.dash); made.push(s); if(!full) arcs.push({s,a0:p.a0,a1:p.a1}); }
+      else if(p.t==='efill'){ const ry=Math.max(.01,p.ry), s=shapes.addGeometricShape('Ellipse',{left:X(p.c[0]-p.rx),top:Y(p.c[1]-ry),width:2*p.rx,height:2*ry});
+        if(Math.abs(normA(p.rot+0.5)-0.5)>0.01) s.rotation=normA(p.rot); s.fill.setSolidColor(p.fill); s.lineFormat.visible=false; made.push(s); }
       else if(p.t==='ell'){ const full=p.a1-p.a0>=359.99, ry=Math.max(.01,p.ry), box={left:X(p.c[0]-p.rx),top:Y(p.c[1]-ry),width:2*p.rx,height:2*ry};
         const s=shapes.addGeometricShape(full?'Ellipse':'Arc',box); if(Math.abs(normA(p.rot+0.5)-0.5)>0.01) s.rotation=normA(p.rot); s.fill.clear(); line(s,p.col,p.w,p.dash); made.push(s); if(!full) arcs.push({s,a0:p.a0,a1:p.a1}); }
       else if(p.t==='poly'){ for(let i=1;i<p.pts.length-1;i++) tri(p.pts[0],p.pts[i],p.pts[i+1],p.fill); }
@@ -812,6 +836,8 @@ function wordXML(pr,bb,json){
       if(p.a1-p.a0>=359.99) sh.push(sp(x,y,d,d,'<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>',noFill,ln(p.col,p.w,p.dash)));
       else { const s=[p.r+p.r*Math.cos(p.a0/DEG),p.r+p.r*Math.sin(p.a0/DEG)];
         sh.push(sp(x,y,d,d,cust(d,d,{p:`<a:moveTo><a:pt x="${E(s[0])}" y="${E(s[1])}"/></a:moveTo><a:arcTo wR="${E(p.r)}" hR="${E(p.r)}" stAng="${Math.round(normA(p.a0)*60000)}" swAng="${Math.round((p.a1-p.a0)*60000)}"/>`}),noFill,ln(p.col,p.w,p.dash))); } }
+    else if(p.t==='efill'){ const q=ellPts(p,0,360), xs=q.map(z=>z[0]), ys=q.map(z=>z[1]), x=Math.min(...xs), y=Math.min(...ys), w=Math.max(...xs)-x, h=Math.max(...ys)-y;
+      const P=z=>`<a:pt x="${E(z[0]-x)}" y="${E(z[1]-y)}"/>`; sh.push(sp(x,y,w,h,cust(w,h,{fill:1,p:`<a:moveTo>${P(q[0])}</a:moveTo>`+q.slice(1).map(z=>`<a:lnTo>${P(z)}</a:lnTo>`).join('')+'<a:close/>'}),sol(p.fill),noLn)); }
     else if(p.t==='ell'){ const q=ellPts(p,p.a0,p.a1), xs=q.map(z=>z[0]), ys=q.map(z=>z[1]), x=Math.min(...xs), y=Math.min(...ys), w=Math.max(...xs)-x, h=Math.max(...ys)-y;
       if(p.a1-p.a0>=359.99&&Math.abs(normA(p.rot+0.5)-0.5)<0.01) sh.push(sp(p.c[0]-p.rx,p.c[1]-p.ry,2*p.rx,2*p.ry,'<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>',noFill,ln(p.col,p.w,p.dash)));
       else { const P=z=>`<a:pt x="${E(z[0]-x)}" y="${E(z[1]-y)}"/>`; sh.push(sp(x,y,w,h,cust(w,h,{p:`<a:moveTo>${P(q[0])}</a:moveTo>`+q.slice(1).map(z=>`<a:lnTo>${P(z)}</a:lnTo>`).join('')}),noFill,ln(p.col,p.w,p.dash))); } }
