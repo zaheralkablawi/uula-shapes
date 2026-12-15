@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--fg)}
-body{font:14px "UULA Sans",-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.45}
+body{font:12px "UULA Sans",-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.45}
 button,input,select{font-family:inherit;color:inherit}
 body{display:flex;flex-direction:column;height:100vh;overflow:auto}
 .wrap{max-width:560px;width:100%;margin:0 auto;padding:4px 6px 4px;display:flex;flex-direction:column;gap:5px;flex:1;min-height:0}
@@ -40,12 +40,12 @@ header .sub{color:#9aa3b0;font-size:13px;font-weight:500}
 #drop img{max-width:100%;max-height:150px;display:block;border-radius:4px}
 #drop .row{display:flex;gap:6px}
 #clearImg{position:absolute;top:5px;left:5px}
-.btn{height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 10px;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.btn{height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 10px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
 .btn:hover{border-color:var(--accent)}
 .btn:disabled{opacity:.5;cursor:default}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .btn.primary:hover{filter:brightness(1.07)}
-.btn.wide{width:100%;height:34px;font-size:13px}
+.btn.wide{width:100%;height:34px;font-size:12px}
 .acts{display:flex;gap:6px}
 .acts .btn{flex:1}
 /* preview */
@@ -74,12 +74,12 @@ header .sub{color:#9aa3b0;font-size:13px;font-weight:500}
 .q:hover{border-color:var(--accent)}
 .q[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .q .cbar{position:absolute;left:5px;right:5px;bottom:3px;height:4px;border-radius:2px;border:1px solid rgba(0,0,0,.12)}
-#msg{unicode-bidi:plaintext;font-size:12.8px;color:var(--muted);text-align:center}
+#msg{unicode-bidi:plaintext;font-size:12px;color:var(--muted);text-align:center}
 #msg:empty{display:none}
 #msg.bad{color:var(--danger)}#msg.good{color:var(--ok)}
 .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;display:inline-block}
 @keyframes sp{to{transform:rotate(360deg)}}
-footer{text-align:center;font-size:11.5px;color:var(--muted);direction:ltr}
+footer{text-align:center;font-size:12px;color:var(--muted);direction:ltr}
 /* palette */
 #pal{position:fixed;z-index:80;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:7px;width:232px}
 #pal .clab{font-size:12px;color:var(--muted);font-weight:600;margin:2px 0 4px}
@@ -93,16 +93,16 @@ footer{text-align:center;font-size:11.5px;color:var(--muted);direction:ltr}
 #palCustom{position:absolute;width:0;height:0;opacity:0;border:0;padding:0}
 /* modal */
 .modal{position:fixed;inset:0;background:rgba(15,20,30,.35);display:flex;align-items:center;justify-content:center;z-index:90;padding:12px}
-.mbox{background:#fff;border-radius:10px;padding:14px;max-width:360px;width:100%;font-size:13px;line-height:1.7;max-height:100%;overflow:auto}
-.mbox h3{margin:0 0 6px;font-size:14px}
+.mbox{background:#fff;border-radius:10px;padding:14px;max-width:360px;width:100%;font-size:12px;line-height:1.7;max-height:100%;overflow:auto}
+.mbox h3{margin:0 0 6px;font-size:12px}
 .mbox .mclose{margin-top:8px;height:28px;border:1px solid var(--line);border-radius:7px;background:#fff;padding:0 12px;cursor:pointer}
 .fld{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
 .fld>span{font-size:12px;font-weight:600;color:var(--muted)}
-.fld input,.fld select{height:30px;border:1px solid var(--line);border-radius:7px;padding:0 8px;font-size:12.5px;background:#fff;width:100%}
+.fld input,.fld select{height:30px;border:1px solid var(--line);border-radius:7px;padding:0 8px;font-size:12px;background:#fff;width:100%}
 .fld input[dir=ltr]{text-align:left}
 .fld .in{display:flex;gap:5px}
 .fld .in input{flex:1;min-width:0}
-.note{font-size:11.8px;color:var(--muted);line-height:1.6}
+.note{font-size:12px;color:var(--muted);line-height:1.6}
 .note a{color:var(--accent)}
 #setMsg{font-size:12px;min-height:18px;unicode-bidi:plaintext}
 #setMsg.bad{color:var(--danger)}#setMsg.good{color:var(--ok)}
@@ -110,19 +110,19 @@ footer{text-align:center;font-size:11.5px;color:var(--muted);direction:ltr}
 #aiRow{display:flex;align-items:center;gap:6px;justify-content:center}
 #aiRow .ib{width:26px;height:26px}
 #aiQuick{flex:1;min-width:0;height:26px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:12px;padding:0 4px;color:var(--muted)}
-#aiBadge{font-size:11.5px;color:var(--muted);text-align:center;cursor:pointer}
+#aiBadge{font-size:12px;color:var(--muted);text-align:center;cursor:pointer}
 #aiBadge:hover{color:var(--accent)}
 
 /* compact layout: one top row, two option rows, the canvas takes the rest */
 #topRow{display:flex;align-items:center;gap:5px}
 #askRow{display:flex;gap:5px;align-items:center}#askRow[hidden]{display:none}
-#askIn{flex:1;min-width:0;height:30px;border:1px solid var(--line);border-radius:7px;padding:0 8px;font-size:12.5px;background:#fff}
+#askIn{flex:1;min-width:0;height:30px;border:1px solid var(--line);border-radius:7px;padding:0 8px;font-size:12px;background:#fff}
 #askIn:focus{outline:none;border-color:var(--accent)}
 #askBtn{width:30px;height:30px;background:var(--accent);border-color:var(--accent);color:#fff}#askBtn:disabled{opacity:.5}
 #topRow #analyze{height:30px;padding:0 10px;flex:none;gap:5px}
 #topRow .ib{width:28px;height:28px}
-#topRow #aiQuick{flex:1;min-width:0;height:28px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:11.5px;padding:0 3px;color:var(--muted)}
-#topRow #aiBadge{flex:1;min-width:0;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
+#topRow #aiQuick{flex:1;min-width:0;height:28px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:12px;padding:0 3px;color:var(--muted)}
+#topRow #aiBadge{flex:1;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
 #srcImg{height:28px;max-width:46px;border:1px solid var(--line);border-radius:6px;background:#fff;object-fit:contain;cursor:pointer;flex:none}
 #opts{padding:5px;gap:5px}
 #opts .q,#opts .opt select,#opts .ic{height:26px}
@@ -135,7 +135,7 @@ footer{text-align:center;font-size:11.5px;color:var(--muted);direction:ltr}
 #pv .tools .ib{width:24px;height:24px}
 #pv #fig{margin:32px auto 0}
 #insert{height:32px;flex:none}
-footer{font-size:10.5px;line-height:1.2}
+footer{font-size:12px;line-height:1.2}
 </style>
 </head>
 <body>
